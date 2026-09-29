@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FocusArt Gizlilik Politikası</title>
+<style>
+  :root { --bg: #171310; --text: #F2EFE8; --dim: #A79B87; --accent: #E8A33D; --line: rgba(242,239,232,0.1); }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 40px 16px 80px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 32px 0 8px; color: var(--accent); }
+  p, li { color: var(--text); opacity: .9; }
+  .dim { color: var(--dim); font-size: 14px; }
+  nav a, a { color: var(--accent); }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 56px 0; }
+  ul { padding-left: 20px; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 4px; font-size: 15px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); }
+  th { color: var(--dim); font-weight: 600; font-size: 13px; }
+  .scroll { overflow-x: auto; }
+</style>
+</head>
+<body>
+<main>
+<nav class="dim"><a href="./">FocusArt</a> · <a href="#tr">Türkçe</a> · <a href="#en">English</a></nav>
+
+<section id="tr" lang="tr">
+<h1>FocusArt Gizlilik Politikası</h1>
+<p class="dim">Yürürlük tarihi: 28 Eylül 2026 · Uygulama sürümü 1</p>
+
+<p>FocusArt, odaklandığın süreyi yapboz parçalarına dönüştüren bir odak uygulamasıdır. Bu politika, uygulamanın hangi bilgileri telefonunda tuttuğunu, hangilerini sunucuya gönderdiğini, neden gönderdiğini ve bunları nasıl silebileceğini açıklar.</p>
+<p><strong>Kısaca:</strong> hesap yoktur, reklam yoktur, verin satılmaz ya da reklamcılarla paylaşılmaz. Eserlerin, müzen ve fotoğrafların yalnızca telefonunda kalır. Liderlik tablosu, destek ve uygulamayı iyileştirmek için birkaç bilgi sunucumuza gider; bunları uygulamanın içinden tek dokunuşla silebilirsin.</p>
+
+<h2>Kimlik: hesap yok</h2>
+<p>Uygulama ilk açılışta rastgele bir cihaz kimliği ve gizli bir anahtar üretir. Sunucudaki kayıtların bu kimliğe bağlıdır. E-posta, telefon numarası ya da şifre istenmez. Gizli anahtarın kendisi sunucuda tutulmaz, yalnızca geri çevrilemez bir özeti tutulur.</p>
+
+<h2>Sunucuya gönderilen bilgiler</h2>
+<div class="scroll">
+<table>
+  <tr><th>Bilgi</th><th>Neden</th></tr>
+  <tr><td>Profilde yazdığın ad ve ülken</td><td>Liderlik tablosunda diğer kullanıcılara gösterilir. Tam adını yazmak zorunda değilsin; bir takma ad da olur.</td></tr>
+  <tr><td>Günlük yerleştirdiğin parça sayısı</td><td>Liderlik sıralaması.</td></tr>
+  <tr><td>Destek'ten yazdığın mesajlar ve geliştiricinin cevapları</td><td>Sana cevap verebilmek için. Mesajına cihaz bilgisi ve hata kaydı eklemek isteğe bağlıdır; yalnızca sen işaretlersen gider.</td></tr>
+  <tr><td>Bildirim jetonu ve uygulama dili</td><td>Yalnızca bildirimlere izin verdiysen: geliştirici cevap yazınca telefonuna bildirim gelsin diye.</td></tr>
+  <tr><td>Hata kayıtları</td><td>Uygulama bir hatayla karşılaştığında hata metni, hatanın nerede olduğu, uygulama sürümü ve işletim sistemi türü/sürümü. Hataları düzeltmek için.</td></tr>
+  <tr><td>Kullanım verisi</td><td>Uygulamanın açılması, tanıtımın hangi adımına gelindiği, hangi tablonun seçildiği, seansın başlaması ve nasıl bittiği (süre ve parça sayısıyla), menüde hangi sayfanın açıldığı. Ad, mesaj ya da fotoğraf içermez. Uygulamayı iyileştirmek için, toplu olarak incelenir.</td></tr>
+</table>
+</div>
+<p>Bu bilgiler bulut veritabanı hizmeti <strong>Supabase</strong> üzerinde saklanır. Bildirimler, <strong>Expo</strong>'nun bildirim servisi ve telefonunun bildirim altyapısı (Google Firebase Cloud Messaging ya da Apple Push Notification service) aracılığıyla iletilir. Bu hizmet sağlayıcılar verileri yalnızca bizim adımıza hizmeti sunmak için işler.</p>
+
+<h2>Yalnızca telefonunda kalan bilgiler</h2>
+<ul>
+  <li>Odak seansların, istatistiklerin, serilerin, eserlerin, müzen ve rozetlerin</li>
+  <li>Seçtiğin fotoğraflar (profil resmi ya da kendi fotoğrafından yapboz)</li>
+  <li>Uygulama ayarların</li>
+  <li>Cihazdaki hata kaydı sayfası (Menü → Ayarlar → Hata kayıtları)</li>
+</ul>
+
+<h2>İzinler</h2>
+<ul>
+  <li><strong>Fotoğraflar:</strong> yalnızca sen bir fotoğraf seçtiğinde, yalnızca o fotoğrafa erişilir. Fotoğraf telefonunda kalır, hiçbir yere yüklenmez.</li>
+  <li><strong>Bildirimler:</strong> odak hatırlatıcıları (telefonunda planlanır) ve geliştirici cevapları için. İzin, onu gerçekten gerektiren anda istenir; tanıtımda istenmez.</li>
+  <li><strong>Hareket sensörü:</strong> ekrandaki hafif eğim ve derinlik efekti için. Sensör verisi kaydedilmez ve gönderilmez.</li>
+</ul>
+<p>Uygulama kameraya, mikrofona ve konumuna erişmez.</p>
+
+<h2>Verilerini silme</h2>
+<ul>
+  <li><strong>Sunucudaki verilerin:</strong> Menü → Ayarlar → Gizlilik → <strong>Sunucudaki verilerimi sil</strong>. Adın, ülken, liderlik parçaların, destek mesajların ve cevapları, bildirim jetonun, hata ve kullanım kayıtların kalıcı olarak silinir. Uygulamayı kullanmaya devam edersen liderlik için yeni ve boş bir kayıt açılır.</li>
+  <li><strong>Telefonundaki verilerin:</strong> uygulamayı kaldırdığında ya da sistem ayarlarından uygulama verilerini temizlediğinde silinir.</li>
+  <li>Uygulamaya erişemiyorsan <a href="mailto:ahmtfaruck@gmail.com">ahmtfaruck@gmail.com</a> adresine yaz; verilerini senin için sileriz.</li>
+</ul>
+
+<h2>Saklama süresi</h2>
+<p>Sunucudaki bilgiler, sen silene kadar ya da hizmeti sunmak için gerektiği sürece saklanır. Uzun süre kullanılmayan kayıtlar zaman zaman temizlenebilir.</p>
+
+<h2>Hakların</h2>
+<p>Yaşadığın yere göre (örneğin Türkiye'de KVKK, Avrupa'da GDPR) verilerine erişme, düzeltilmesini ya da silinmesini isteme ve işlenmesine itiraz etme hakların vardır. Bunun için <a href="mailto:ahmtfaruck@gmail.com">ahmtfaruck@gmail.com</a> adresine yazabilirsin.</p>
+
+<h2>Çocuklar</h2>
+<p>FocusArt çocuklardan bilerek kişisel veri toplamaz. Bir çocuğun bilgilerinin gönderildiğini düşünüyorsan bize yaz, sileriz.</p>
+
+<h2>Değişiklikler</h2>
+<p>Uygulama yeni bir bilgi göndermeye başlarsa bu politika önceden güncellenir ve uygulamadaki "Neler yeni" notunda belirtilir. Güncel sürüm her zaman bu sayfadadır.</p>
+
+<h2>İletişim</h2>
+<p>Sorularını <a href="mailto:ahmtfaruck@gmail.com">ahmtfaruck@gmail.com</a> adresine gönderebilirsin.</p>
+</section>
+
+<hr>
+
+<section id="en" lang="en">
+<h1>FocusArt Privacy Policy</h1>
+<p class="dim">Effective date: September 28, 2026 · App version 1</p>
+
+<p>FocusArt is a focus app that turns your focus time into puzzle pieces. This policy explains what the app keeps on your phone, what it sends to our server, why, and how you can delete it.</p>
+<p><strong>In short:</strong> there are no accounts and no ads, and your data is never sold or shared with advertisers. Your works, museum and photos stay on your phone. A few pieces of information go to our server for the leaderboard, support and improving the app, and you can delete them with one tap inside the app.</p>
+
+<h2>Identity: no accounts</h2>
+<p>On first launch the app creates a random device ID and a secret key. Your server records are linked to this ID. No email, phone number or password is asked for. The secret key itself is not stored on the server, only an irreversible hash of it.</p>
+
+<h2>Information sent to the server</h2>
+<div class="scroll">
+<table>
+  <tr><th>Information</th><th>Why</th></tr>
+  <tr><td>The name you write in your profile and your country</td><td>Shown to other users on the leaderboard. You don't have to use your full name; a nickname works.</td></tr>
+  <tr><td>The number of pieces you place each day</td><td>Leaderboard ranking.</td></tr>
+  <tr><td>Messages you write to Support and the developer's replies</td><td>So we can answer you. Attaching device info and the error log is optional and only sent if you tick it.</td></tr>
+  <tr><td>Notification token and app language</td><td>Only if you allowed notifications: so a notification reaches you when the developer replies.</td></tr>
+  <tr><td>Error logs</td><td>When the app hits an error: the error text, where it happened, the app version and the operating system type/version. To fix bugs.</td></tr>
+  <tr><td>Usage data</td><td>App opens, which intro step was reached, which painting was picked, a session starting and how it ended (with minutes and pieces), which menu page was opened. It contains no names, messages or photos. Reviewed in aggregate to improve the app.</td></tr>
+</table>
+</div>
+<p>This information is stored with the cloud database service <strong>Supabase</strong>. Notifications are delivered through <strong>Expo</strong>'s push service and your phone's notification infrastructure (Google Firebase Cloud Messaging or Apple Push Notification service). These providers process the data only to provide the service on our behalf.</p>
+
+<h2>Information that stays on your phone</h2>
+<ul>
+  <li>Your focus sessions, statistics, streaks, works, museum and badges</li>
+  <li>Photos you pick (a profile picture or a puzzle from your own photo)</li>
+  <li>Your app settings</li>
+  <li>The on-device error log page (Menu → Settings → Error log)</li>
+</ul>
+
+<h2>Permissions</h2>
+<ul>
+  <li><strong>Photos:</strong> only when you pick a photo, and only that photo. It stays on your phone and is never uploaded.</li>
+  <li><strong>Notifications:</strong> for focus reminders (scheduled on your phone) and developer replies. Permission is asked at the moment it's actually needed, not during the intro.</li>
+  <li><strong>Motion sensor:</strong> for a subtle tilt and depth effect on screen. Sensor data is neither stored nor sent.</li>
+</ul>
+<p>The app does not access your camera, microphone or location.</p>
+
+<h2>Deleting your data</h2>
+<ul>
+  <li><strong>Your data on the server:</strong> Menu → Settings → Privacy → <strong>Delete my data on the server</strong>. Your name, country, leaderboard pieces, support messages and replies, notification token, error and usage records are permanently deleted. If you keep using the app, a new, empty leaderboard entry is created.</li>
+  <li><strong>Your data on the phone:</strong> deleted when you uninstall the app or clear its data in your system settings.</li>
+  <li>If you can't access the app, write to <a href="mailto:ahmtfaruck@gmail.com">ahmtfaruck@gmail.com</a> and we'll delete your data for you.</li>
+</ul>
+
+<h2>Retention</h2>
+<p>Server information is kept until you delete it or for as long as it's needed to provide the service. Records that haven't been used for a long time may be cleaned up from time to time.</p>
+
+<h2>Your rights</h2>
+<p>Depending on where you live (for example KVKK in Türkiye or GDPR in Europe), you have the right to access your data, ask for it to be corrected or deleted, and object to its processing. Write to <a href="mailto:ahmtfaruck@gmail.com">ahmtfaruck@gmail.com</a> to do so.</p>
+
+<h2>Children</h2>
+<p>FocusArt does not knowingly collect personal data from children. If you think a child's information was sent, write to us and we'll delete it.</p>
+
+<h2>Changes</h2>
+<p>If the app starts sending new information, this policy is updated beforehand and the change is mentioned in the app's "What's new" note. The current version is always on this page.</p>
+
+<h2>Contact</h2>
+<p>You can send questions to <a href="mailto:ahmtfaruck@gmail.com">ahmtfaruck@gmail.com</a>.</p>
+</section>
+</main>
+</body>
+</html>
