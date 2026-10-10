@@ -27,10 +27,10 @@
 
 <section id="tr" lang="tr">
 <h1>FocusArt Gizlilik Politikası</h1>
-<p class="dim">Yürürlük tarihi: 28 Eylül 2026 · Uygulama sürümü 1</p>
+<p class="dim">Yürürlük tarihi: 10 Ekim 2026 · Uygulama sürümü 2</p>
 
 <p>FocusArt, odaklandığın süreyi yapboz parçalarına dönüştüren bir odak uygulamasıdır. Bu politika, uygulamanın hangi bilgileri telefonunda tuttuğunu, hangilerini sunucuya gönderdiğini, neden gönderdiğini ve bunları nasıl silebileceğini açıklar.</p>
-<p><strong>Kısaca:</strong> hesap yoktur, reklam yoktur, verin satılmaz ya da reklamcılarla paylaşılmaz. Eserlerin, müzen ve fotoğrafların yalnızca telefonunda kalır. Liderlik tablosu, destek ve uygulamayı iyileştirmek için birkaç bilgi sunucumuza gider; bunları uygulamanın içinden tek dokunuşla silebilirsin.</p>
+<p><strong>Kısaca:</strong> hesap yoktur, reklam yoktur, verin satılmaz ya da reklamcılarla paylaşılmaz. Fotoğrafların ve müzen telefonunda kalır. Liderlik tablosu, profilin, destek ve uygulamayı iyileştirmek için birkaç bilgi sunucumuza gider; bunları uygulamanın içinden tek dokunuşla silebilirsin.</p>
 
 <h2>Kimlik: hesap yok</h2>
 <p>Uygulama ilk açılışta rastgele bir cihaz kimliği ve gizli bir anahtar üretir. Sunucudaki kayıtların bu kimliğe bağlıdır. E-posta, telefon numarası ya da şifre istenmez. Gizli anahtarın kendisi sunucuda tutulmaz, yalnızca geri çevrilemez bir özeti tutulur.</p>
@@ -41,6 +41,10 @@
   <tr><th>Bilgi</th><th>Neden</th></tr>
   <tr><td>Profilde yazdığın ad ve ülken</td><td>Liderlik tablosunda diğer kullanıcılara gösterilir. Tam adını yazmak zorunda değilsin; bir takma ad da olur.</td></tr>
   <tr><td>Günlük yerleştirdiğin parça sayısı</td><td>Liderlik sıralaması.</td></tr>
+  <tr><td>PuzzleStack'teki en yüksek kulen</td><td>Mini oyunun sıralaması.</td></tr>
+  <tr><td>Profilinde göstermeyi seçtiğin rozetler (en fazla iki)</td><td>Liderlik tablolarında ve profilinde adının yanında gösterilir.</td></tr>
+  <tr><td>Profil kartın: öne çıkardığın eserin hangisi olduğu, çerçevesi, paspartusu, parça sayısı ve süresi; kapak olarak seçtiğin eser; Premium üyesi olup olmadığın</td><td>Liderlik tablosunda sana dokunan kullanıcılar profilini görür; Premium üyelerin adı tabloda farklı görünür. Yalnızca uygulamanın kendi tabloları gider: kendi fotoğrafından yaptığın yapboz ve profil fotoğrafın gönderilmez, başkaları onları görmez.</td></tr>
+  <tr><td>Fiyat sorusuna verdiğin cevap</td><td>Yalnızca "Sence fiyatı ne olmalı?" sorusunu cevaplarsan: yazdığın tutar ve para birimi. Fiyatı belirlemek için, toplu olarak incelenir.</td></tr>
   <tr><td>Destek'ten yazdığın mesajlar ve geliştiricinin cevapları</td><td>Sana cevap verebilmek için. Mesajına cihaz bilgisi ve hata kaydı eklemek isteğe bağlıdır; yalnızca sen işaretlersen gider.</td></tr>
   <tr><td>Bildirim jetonu ve uygulama dili</td><td>Yalnızca bildirimlere izin verdiysen: geliştirici cevap yazınca telefonuna bildirim gelsin diye.</td></tr>
   <tr><td>Hata kayıtları</td><td>Uygulama bir hatayla karşılaştığında hata metni, hatanın nerede olduğu, uygulama sürümü ve işletim sistemi türü/sürümü. Hataları düzeltmek için.</td></tr>
@@ -49,9 +53,12 @@
 </div>
 <p>Bu bilgiler bulut veritabanı hizmeti <strong>Supabase</strong> üzerinde saklanır. Bildirimler, <strong>Expo</strong>'nun bildirim servisi ve telefonunun bildirim altyapısı (Google Firebase Cloud Messaging ya da Apple Push Notification service) aracılığıyla iletilir. Bu hizmet sağlayıcılar verileri yalnızca bizim adımıza hizmeti sunmak için işler.</p>
 
+<h2>Premium ve satın alma</h2>
+<p>Premium aboneliği uygulama mağazası (Google Play ya da App Store) üzerinden satın alınır. Ödemeyi mağaza alır; kart bilgin bize ulaşmaz ve bizde saklanmaz. Aboneliğinin geçerli olup olmadığını öğrenmek için abonelik yönetim hizmeti <strong>RevenueCat</strong> kullanılır: uygulama bu hizmete rastgele üretilmiş anonim bir kimlikle bağlanır, hizmet de mağazadan satın alma kaydını (hangi plan, ne zaman başladığı ve yenileneceği, ülke ve para birimi) alır. Ad, e-posta ya da telefon numarası gönderilmez. Premium satın almadıysan bu hizmete satın alma bilgisi gitmez.</p>
+
 <h2>Yalnızca telefonunda kalan bilgiler</h2>
 <ul>
-  <li>Odak seansların, istatistiklerin, serilerin, eserlerin, müzen ve rozetlerin</li>
+  <li>Odak seansların, istatistiklerin, serilerin, eserlerin, müzen ve kazandığın rozetlerin tamamı (sunucuya yalnızca yukarıda sayılanlar gider)</li>
   <li>Seçtiğin fotoğraflar (profil resmi ya da kendi fotoğrafından yapboz)</li>
   <li>Uygulama ayarların</li>
   <li>Cihazdaki hata kaydı sayfası (Menü → Ayarlar → Hata kayıtları)</li>
@@ -67,7 +74,8 @@
 
 <h2>Verilerini silme</h2>
 <ul>
-  <li><strong>Sunucudaki verilerin:</strong> Menü → Ayarlar → Gizlilik → <strong>Sunucudaki verilerimi sil</strong>. Adın, ülken, liderlik parçaların, destek mesajların ve cevapları, bildirim jetonun, hata ve kullanım kayıtların kalıcı olarak silinir. Uygulamayı kullanmaya devam edersen liderlik için yeni ve boş bir kayıt açılır.</li>
+  <li><strong>Sunucudaki verilerin:</strong> Menü → Ayarlar → Gizlilik → <strong>Sunucudaki verilerimi sil</strong>. Adın, ülken, liderlik parçaların, PuzzleStack rekorun, seçtiğin rozetler, profil kartın, fiyat cevabın, destek mesajların ve cevapları, bildirim jetonun, hata ve kullanım kayıtların kalıcı olarak silinir. Uygulamayı kullanmaya devam edersen liderlik için yeni ve boş bir kayıt açılır.</li>
+  <li><strong>Aboneliğin:</strong> veri silmek aboneliği iptal etmez. Aboneliğini mağazanın abonelikler sayfasından yönetir ve iptal edersin. RevenueCat'teki satın alma kaydının silinmesini istersen bize yaz.</li>
   <li><strong>Telefonundaki verilerin:</strong> uygulamayı kaldırdığında ya da sistem ayarlarından uygulama verilerini temizlediğinde silinir.</li>
   <li>Uygulamaya erişemiyorsan <a href="mailto:ahmtfaruck@gmail.com">ahmtfaruck@gmail.com</a> adresine yaz; verilerini senin için sileriz.</li>
 </ul>
@@ -92,10 +100,10 @@
 
 <section id="en" lang="en">
 <h1>FocusArt Privacy Policy</h1>
-<p class="dim">Effective date: September 28, 2026 · App version 1</p>
+<p class="dim">Effective date: October 10, 2026 · App version 2</p>
 
 <p>FocusArt is a focus app that turns your focus time into puzzle pieces. This policy explains what the app keeps on your phone, what it sends to our server, why, and how you can delete it.</p>
-<p><strong>In short:</strong> there are no accounts and no ads, and your data is never sold or shared with advertisers. Your works, museum and photos stay on your phone. A few pieces of information go to our server for the leaderboard, support and improving the app, and you can delete them with one tap inside the app.</p>
+<p><strong>In short:</strong> there are no accounts and no ads, and your data is never sold or shared with advertisers. Your photos and museum stay on your phone. A few pieces of information go to our server for the leaderboard, your profile, support and improving the app, and you can delete them with one tap inside the app.</p>
 
 <h2>Identity: no accounts</h2>
 <p>On first launch the app creates a random device ID and a secret key. Your server records are linked to this ID. No email, phone number or password is asked for. The secret key itself is not stored on the server, only an irreversible hash of it.</p>
@@ -106,6 +114,10 @@
   <tr><th>Information</th><th>Why</th></tr>
   <tr><td>The name you write in your profile and your country</td><td>Shown to other users on the leaderboard. You don't have to use your full name; a nickname works.</td></tr>
   <tr><td>The number of pieces you place each day</td><td>Leaderboard ranking.</td></tr>
+  <tr><td>Your highest tower in PuzzleStack</td><td>The mini game's ranking.</td></tr>
+  <tr><td>The badges you choose to show on your profile (up to two)</td><td>Shown next to your name on the leaderboards and on your profile.</td></tr>
+  <tr><td>Your profile card: which work you feature, its frame, mat, piece count and time; the work you picked as your cover; whether you are a Premium member</td><td>Users who tap you on the leaderboard see your profile; Premium members' names look different on the board. Only the app's own paintings are sent: a puzzle made from your own photo and your profile picture are never sent, and nobody else sees them.</td></tr>
+  <tr><td>Your answer to the price question</td><td>Only if you answer "What should it cost?": the amount you typed and its currency. Reviewed in aggregate to set the price.</td></tr>
   <tr><td>Messages you write to Support and the developer's replies</td><td>So we can answer you. Attaching device info and the error log is optional and only sent if you tick it.</td></tr>
   <tr><td>Notification token and app language</td><td>Only if you allowed notifications: so a notification reaches you when the developer replies.</td></tr>
   <tr><td>Error logs</td><td>When the app hits an error: the error text, where it happened, the app version and the operating system type/version. To fix bugs.</td></tr>
@@ -114,9 +126,12 @@
 </div>
 <p>This information is stored with the cloud database service <strong>Supabase</strong>. Notifications are delivered through <strong>Expo</strong>'s push service and your phone's notification infrastructure (Google Firebase Cloud Messaging or Apple Push Notification service). These providers process the data only to provide the service on our behalf.</p>
 
+<h2>Premium and purchases</h2>
+<p>The Premium subscription is bought through the app store (Google Play or the App Store). The store takes the payment; your card details never reach us and are not stored by us. To know whether your subscription is active we use the subscription management service <strong>RevenueCat</strong>: the app connects to it with a randomly generated anonymous ID, and the service receives the purchase record from the store (which plan, when it started and renews, country and currency). No name, email or phone number is sent. If you haven't bought Premium, no purchase information goes to this service.</p>
+
 <h2>Information that stays on your phone</h2>
 <ul>
-  <li>Your focus sessions, statistics, streaks, works, museum and badges</li>
+  <li>Your focus sessions, statistics, streaks, works, museum and all the badges you earn (only what is listed above goes to the server)</li>
   <li>Photos you pick (a profile picture or a puzzle from your own photo)</li>
   <li>Your app settings</li>
   <li>The on-device error log page (Menu → Settings → Error log)</li>
@@ -132,7 +147,8 @@
 
 <h2>Deleting your data</h2>
 <ul>
-  <li><strong>Your data on the server:</strong> Menu → Settings → Privacy → <strong>Delete my data on the server</strong>. Your name, country, leaderboard pieces, support messages and replies, notification token, error and usage records are permanently deleted. If you keep using the app, a new, empty leaderboard entry is created.</li>
+  <li><strong>Your data on the server:</strong> Menu → Settings → Privacy → <strong>Delete my data on the server</strong>. Your name, country, leaderboard pieces, PuzzleStack record, chosen badges, profile card, price answer, support messages and replies, notification token, error and usage records are permanently deleted. If you keep using the app, a new, empty leaderboard entry is created.</li>
+  <li><strong>Your subscription:</strong> deleting data does not cancel a subscription. You manage and cancel it on the store's subscriptions page. If you want the purchase record at RevenueCat deleted, write to us.</li>
   <li><strong>Your data on the phone:</strong> deleted when you uninstall the app or clear its data in your system settings.</li>
   <li>If you can't access the app, write to <a href="mailto:ahmtfaruck@gmail.com">ahmtfaruck@gmail.com</a> and we'll delete your data for you.</li>
 </ul>
