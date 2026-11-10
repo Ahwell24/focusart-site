@@ -110,6 +110,30 @@
   .empty { color: var(--dim); font-size: 13.5px; margin: 6px 0 0; }
   @media (max-width: 520px) { .row { grid-template-columns: 104px 1fr 64px; } h1 { font-size: 24px; } .big { font-size: 34px; } }
   details.more { margin-top: 14px; } details.more > summary { cursor: pointer; padding: 12px 2px; font-weight: 600; color: var(--accent); }
+  /* GRAFİKLER (10 Kas 2026). Seri renkleri dataviz doğrulayıcısından geçti:
+     koyu zeminde (#211a14) renk körlüğü ve kontrast testlerinin hepsi. */
+  :root { --s1: #3987e5; --s2: #d95926; --s3: #199e70; --grid: rgba(242,231,211,0.08); }
+  .chart { width: 100%; height: auto; display: block; overflow: visible; }
+  .chart text { fill: var(--dim); font-size: 15px; font-family: inherit; }
+  .chart .lab { fill: var(--text); font-size: 12px; }
+  .chart .hit { fill: transparent; cursor: pointer; }
+  .chart .hit:hover + .hl, .chart .hl.on { opacity: 1; }
+  .chart .hl { opacity: 0; transition: opacity .12s; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--dim); margin: 0 0 10px; }
+  .legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+  .legend i.dash { background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 7px) !important; }
+  #tip { position: fixed; z-index: 9; pointer-events: none; background: #0f0c09; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 8px 11px; font-size: 12.5px; line-height: 1.5; box-shadow: 0 6px 20px rgba(0,0,0,.4); max-width: 260px; display: none; }
+  #tip b { font-weight: 700; }
+  .fun { margin: 4px 0 0; }
+  .fun .st { display: grid; grid-template-columns: 170px 1fr 92px; gap: 10px; align-items: center; font-size: 14px; }
+  .fun .st .bar { height: 14px; }
+  .fun .st .bar i { border-radius: 0 4px 4px 0; }
+  .fun .drop { margin: 3px 0 5px 180px; font-size: 12px; color: var(--dim); }
+  .fun .drop b { color: var(--coral); font-weight: 600; }
+  .fun .drop.big b { color: #ff7a6b; }
+  @media (max-width: 520px) { .fun .st { grid-template-columns: 112px 1fr 76px; } .fun .drop { margin-left: 122px; } }
+  .callout { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: rgba(232,163,61,0.08); font-size: 13px; }
+  .callout b { color: var(--accent); }
   .copybtn { float: right; font: inherit; font-size: 12px; background: transparent; color: var(--accent); border: 1px solid currentColor; border-radius: 8px; padding: 3px 10px; cursor: pointer; }
 </style>
 </head>
@@ -122,12 +146,14 @@ const DEFAULTS = {
 };
 // ART_NAMES:START (scripts/panel-names.mjs üretir — elle düzenleme)
 const ART_NAMES = {
+  "first_faces": "İki Yüz",
+  "first_sun": "Akşam Güneşi",
   "lilies": "Nilüfer Havuzu",
   "rye": "Çavdar Tarlası",
   "breezing": "Rüzgârlı Hava",
   "cypress": "Selvili Buğday Tarlası",
   "sunrise": "İzlenim, Gün Doğumu",
-  "first_faces": "İki Yüz", "first_sun": "Akşam Güneşi", "first_arches": "Kemerler", "first_moon": "Ay ve Deniz", "first_bloom": "Üç Çiçek", "first_circles": "Yukarı", "first_peaks": "Karlı Tepeler", "first_window": "Pencere", "almond": "Badem Çiçekleri",
+  "almond": "Badem Çiçekleri",
   "sunflowers": "Ayçiçekleri",
   "autumn": "Altın Sonbahar",
   "wintermtn": "Dağlarda Kış Gecesi",
@@ -164,6 +190,7 @@ const ART_NAMES = {
   "boating": "Kayık Partisinde Öğle Yemeği",
   "proverbs": "Flaman Atasözleri",
   "athens": "Atina Okulu",
+  "grandcanal": "Büyük Kanal'ın Girişi, Venedik",
   "andes": "Andlar'ın Kalbi",
   "nightwatch": "Gece Devriyesi",
   "garden": "Dünyevi Zevkler Bahçesi",
@@ -180,6 +207,8 @@ const RANGE_TITLE = { today: "Bugün", yesterday: "Dün", week: "Son 7 gün" };
 // Tanıtım: [olay kimliği, ad] — GÖSTERİM sırasıyla. Yeni akışın (src/onboarding) kimlikleri
 // 10'dan başlar; eski beş sahne 0-4 (ad sahnesi 9 Eki 2026'da sona alındı).
 const STEP_NEW = [[10, "Dil"], [11, "İlk parça"], [12, "Ne için"], [13, "Engel"], [14, "Süre"], [15, "Ad"], [16, "Hazır"]];
+// Yolculuk tanıtımı (src/onboarding/v3, 7 Kas 2026): kimlikler 30-39
+const STEP_V3 = [[30, "Hoş geldin"], [31, "Kanca"], [32, "Söz"], [33, "Engel"], [34, "Süre"], [35, "Bir ay"], [36, "İmza adı"], [37, "Söz imzası"], [38, "Deneme teklifi"], [39, "Hatırlatma"]];
 const STEP_OLD = [[0, "Hoş geldin"], [2, "Parçalar"], [3, "Telefon"], [1, "Ad ve ülke"], [4, "Müze"]];
 const OUTCOME = {
   completed: "Tablo bitti",
@@ -187,6 +216,7 @@ const OUTCOME = {
   closed: "Şimdilik kapattı",
   abandoned_away: "1 dk kuralı",
   abandoned: "Bıraktı",
+  cancelled: "İlk 10 sn içinde iptal",
 };
 const PAGE = {
   profile: "Profil", stats: "İstatistikler", framer: "Çerçeveci", settings: "Ayarlar", journey: "Yolculuk",
@@ -463,7 +493,8 @@ function activationBars(a) {
     step("10 sn seansı biten", a.starter_done, "7 Ekim'den önce gelenlerde bu seans yoktu; bu yüzden alttaki satır bundan büyük olabilir"),
     step("Kendi seansını başlatan", a.own_started, "Başlangıç seansı dışında en az bir seans açan"),
     ...(a.own_stayed === undefined ? [] : [step("En az 1 dk kalan", a.own_stayed, "Seansı nasıl bittiği fark etmez")]),
-    ...(a.own_placed === undefined ? [] : [step("Kendi parçasını koyan", a.own_placed, "Hediye 6 parça sayılmaz")]),
+    ...(a.own_placed === undefined ? [] : [...(a.lead_only === undefined ? [] : [step("Hediye parçayla 1 dk dolmadan çıkan", a.lead_only, "Boş tabloda açılışta gelen ilk parçayı gördü, 1 dk dolmadan çıktı, hiç 1 dk kalmadı")]),
+    step("Kendi parçasını koyan", a.own_placed, a.lead_only === undefined ? "ESKİ TANIM: hediye parçayla hemen çıkan da sayılıyor (SQL 32 bekliyor)" : "En az 1 dk kalıp parçası tabloda kalan")]),
     step("Kendi seansını bitiren", a.own_finished, "En az 1 dakikalık seansı süresi dolarak ya da tablo bitip tamamlayan"),
   ]) +`<p class="note">Ertesi gün açan: ${a.d1 || 0} / ${a.d1_eligible || 0} kişi (${pct(a.d1 || 0, a.d1_eligible || 0)})</p>`;
 }
@@ -501,7 +532,8 @@ function trend(cur, curOf, prev, prevOf) {
 const RET_COLS = [
   ["Kişi", (x) => x.n],
   ["Seans bitirdi", (x) => nPct(x.finished, x.n), (x) => [x.finished, x.n]],
-  ["1. gün+", (x) => nPct(x.d1, x.d1e), (x) => [x.d1, x.d1e]],
+  ["Parça koydu", (x) => nPct(x.placed, x.n - (x.silent || 0)), (x) => [x.placed, x.n - (x.silent || 0)]],
+  ["Ertesi gün", (x) => nPct(x.d1, x.d1e), (x) => [x.d1, x.d1e]],
   ["7. gün+", (x) => nPct(x.d7, x.d7e), (x) => [x.d7, x.d7e]],
   ["Satın aldı", (x) => nPct((x.buy_offer || 0) + (x.buy_other || 0), x.n), (x) => [(x.buy_offer || 0) + (x.buy_other || 0), x.n]],
 ];
@@ -532,13 +564,14 @@ function retentionBlock(r) {
   if (!r) return '<div class="card"><p class="empty">Bunun için Supabase → SQL Editor: docs/supabase-guncelleme-23-panel-geri-donus.sql dosyasını çalıştır.</p></div>';
   const a = (r.all && r.all[0]) || {};
   const bought = (a.buy_offer || 0) + (a.buy_other || 0);
-  const NAMES = { study: "Ders", work: "İş", reading: "Okuma", writing: "Yazı", code: "Kod", design: "Tasarım", art: "Sanat", other: "Başka bir şey", phone: "Telefon", notif: "Bildirimler", social: "Sosyal medya", mind: "Dağılan aklım", start: "Başlayamamak", noise: "Gürültü" };
+  const NAMES = { study: "Ders", work: "İş", reading: "Okuma", writing: "Yazı", code: "Kod", design: "Tasarım", art: "Sanat", other: "Başka bir şey", phone: "Telefon", notif: "Bildirimler", social: "Sosyal medya", mind: "Dağılan aklım", start: "Başlayamamak", noise: "Gürültü", tired: "Yorgunluk" };
   const named = (rows, suffix) => (rows || []).filter((x) => x.key !== "—").map((x) => ({ ...x, key: (NAMES[x.key] || x.key) + (suffix || "") })).sort((p, q) => q.n - p.n);
   return `
     <div class="sec"><h3>Kalıyorlar mı?</h3><button type="button" onclick="copySummary(this)" class="copybtn">Özeti kopyala</button></div>
     <div class="grid" style="margin-top:0">
       <div class="card"><h2>Seans bitirdi</h2><div class="big">${a.finished || 0}</div><div class="sub">${pct(a.finished || 0, a.n || 0)} · ${a.n || 0} kişiden</div></div>
-      <div class="card"><h2>1. gün sonrası döndü</h2><div class="big">${a.d1 || 0}</div><div class="sub">${pct(a.d1 || 0, a.d1e || 0)} · ${a.d1e || 0} kişiden</div></div>
+      <div class="card"><h2>Tam ertesi gün döndü</h2><div class="big">${a.d1 || 0}</div><div class="sub">${pct(a.d1 || 0, a.d1e || 0)} · ${a.d1e || 0} kişiden</div></div>
+      ${a.back === undefined ? "" : `<div class="card"><h2>Sonra hiç döndü</h2><div class="big">${a.back}</div><div class="sub">${pct(a.back, a.d1e || 0)} · ilk günden sonra herhangi bir gün</div></div>`}
       <div class="card"><h2>3. gün sonrası döndü</h2><div class="big">${a.d3 || 0}</div><div class="sub">${pct(a.d3 || 0, a.d3e || 0)} · ${a.d3e || 0} kişiden</div></div>
       <div class="card"><h2>7. gün sonrası döndü</h2><div class="big">${a.d7 || 0}</div><div class="sub">${pct(a.d7 || 0, a.d7e || 0)} · ${a.d7e || 0} kişiden</div></div>
       <div class="card"><h2>14 gündür gelmeyen</h2><div class="big">${a.gone || 0}</div><div class="sub">${pct(a.gone || 0, a.gonee || 0)} · silmiş olabilir. Kesin silme sayısı Play Console'da</div></div>
@@ -560,6 +593,8 @@ function retentionBlock(r) {
       <div class="card"><h2>Neye odaklanmak istiyor?</h2>${retTable(named(r.focus), "Cevap")}</div>
       <div class="card"><h2>Onu ne bölüyor?</h2>${retTable(named(r.block), "Cevap")}</div>
       <div class="card"><h2>Bir oturuş ne kadar?</h2>${retTable(named(r.minutes, " dk"), "Cevap")}</div>
+      ${r.len ? `<div class="card"><h2>Söz kaç gün?</h2><p class="hint">Yeni tanıtımda imzalanan hedef.</p>${retTable(named(r.len, " gün"), "Hedef")}</div>` : ""}
+      ${r.flow ? `<div class="card"><h2>Hangi tanıtımı gördü?</h2>${retTable(r.flow.filter((x) => x.key !== "—"), "Tanıtım")}</div>` : ""}
       <div class="card"><h2>Sürüme göre</h2>${retTable(r.version, "Sürüm", true)}</div>
       <div class="card">${bars([
         ["X'e basıp teklifi gören", a.exited || 0, nPct(a.exited, a.paywall)],
@@ -611,8 +646,130 @@ function boardsCard(boards) {
     <p class="note">${list.length} kişi tabloda.${stack ? "" : ` ${list.filter((x) => (x.all || 0) <= 6).length} kişide yalnızca hediye 6 parça kadar parça var. Parça, uygulama yeniden açılınca sunucuya gider; hiç dönmeyen kişi tabloya girmez.`}</p>` : '<p class="empty">Bu tabloda henüz kimse yok.</p>'}`;
 }
 
+/* ═════════════ GRAFİKLER (10 Kas 2026) ═════════════
+   Kural: rakam her zaman kişi sayısıyla birlikte; yüzde tek başına yalan
+   söyleyebilir (3 kişiden 2'si = %67). Üzerine gelince / dokununca ayrıntı. */
+
+/** Ortak ipucu kutusu: data-tip taşıyan her şeyde çalışır (dokunmatikte dokununca) */
+function tipInit() {
+  if ($("#tip")) return;
+  const t = document.createElement("div");
+  t.id = "tip";
+  document.body.appendChild(t);
+  const showAt = (el, x, y) => {
+    t.innerHTML = el.getAttribute("data-tip");
+    t.style.display = "block";
+    const w = t.offsetWidth, h = t.offsetHeight;
+    t.style.left = Math.max(8, Math.min(innerWidth - w - 8, x + 14)) + "px";
+    t.style.top = Math.max(8, y - h - 12) + "px";
+  };
+  document.addEventListener("mousemove", (e) => {
+    const el = e.target.closest && e.target.closest("[data-tip]");
+    if (el) showAt(el, e.clientX, e.clientY); else t.style.display = "none";
+  });
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest && e.target.closest("[data-tip]");
+    if (el) showAt(el, e.clientX, e.clientY); else t.style.display = "none";
+  });
+}
+
+/**
+ * KAYIP HUNİSİ: her adıma ulaşan kişi + bir önceki adımdan kaç kişi düştü.
+ * En büyük düşüş kırmızıyla işaretlenir: "en çok burada kaybediyoruz".
+ */
+function funnelChart(a) {
+  if (!a || !a.new) return '<p class="empty">Bu dönemde yeni gelen yok.</p>';
+  const v32 = a.lead_only !== undefined;
+  const steps = [
+    ["Yeni gelen", a.new - (a.silent || 0), "Uygulamayı açıp en az bir olay gönderen cihaz"],
+    ["Tanıtımı bitiren", a.onboarded, "Tanıtımın son adımına gelen"],
+    ["Kendi seansını açan", a.own_started, "Rehberdeki 10 saniyelik seans sayılmaz"],
+    ["En az 1 dk kalan", a.own_stayed, "Kendi seansında en az 1 dakika kalan"],
+    ["Parça koyan", a.own_placed, v32 ? "En az 1 dk kalıp parçası tabloda kalan (hediye parça ve pes edince dökülenler sayılmaz)" : "ESKİ TANIM: hediye parça da sayılıyor (SQL 32 çalışınca düzelir)"],
+    ["Seansı bitiren", a.own_finished, "Süre doldu ya da tablo bitti (en az 1 dk)"],
+  ].filter(([, n]) => n !== undefined);
+  const top = Math.max(1, steps[0][1]);
+  let worst = -1, worstLoss = 0;
+  steps.forEach(([, n], i) => { if (i && steps[i - 1][1] - n > worstLoss) { worstLoss = steps[i - 1][1] - n; worst = i; } });
+  const html = steps.map(([lab, n, tip], i) => {
+    const prev = i ? steps[i - 1][1] : null;
+    const loss = prev != null ? prev - n : 0;
+    const drop = i ? `<div class="drop ${i === worst ? "big" : ""}">${loss > 0 ? `↓ <b>${loss} kişi bıraktı</b> · ${pct(loss, prev)}${i === worst ? " · en büyük kayıp" : ""}` : loss < 0 ? "↑ (eski hesap, bkz. not)" : "↓ kayıp yok"}</div>` : "";
+    return `${drop}<div class="st" data-tip="<b>${esc(lab)}</b><br>${n} kişi · gelenlerin ${pct(n, top)}<br><span style='color:var(--dim)'>${esc(tip)}</span>">
+      <div class="lab">${esc(lab)}</div>
+      <div class="bar"><i style="width:${(n / top) * 100}%"></i></div>
+      <div class="num">${n} <small>${pct(n, top)}</small></div></div>`;
+  }).join("");
+  const silent = a.silent ? `<p class="note">${a.silent} cihaz kayıt olup hiç olay göndermedi (çoğu ölçüm öncesi eski sürüm); hesaba katılmadı.</p>` : "";
+  const lead = v32 && a.lead_only ? `<div class="callout"><b>${a.lead_only} kişi</b> seansı açtı, hediye ilk parçayı gördü ama 1 dakika dolmadan çıktı ve hiç geri gelip 1 dk kalmadı. Eskiden bunlar "parça koyan" sayılıyordu.</div>` : "";
+  const d1 = a.d1_eligible ? `<div class="split">
+      <div><b>${a.d1 || 0} <small style="font-size:14px;color:var(--dim)">/ ${a.d1_eligible}</small></b><span>Tam ertesi gün açan · ${pct(a.d1 || 0, a.d1_eligible)}</span></div>
+      ${a.back !== undefined ? `<div><b>${a.back} <small style="font-size:14px;color:var(--dim)">/ ${a.d1_eligible}</small></b><span>Sonraki herhangi bir gün açan · ${pct(a.back, a.d1_eligible)}</span></div>` : ""}
+    </div>` : "";
+  const old = v32 ? "" : `<p class="note" style="color:var(--accent)">Sunucuda eski hesap çalışıyor: “Parça koyan” hediye parçayla hemen çıkanları da sayıyor, o yüzden 1 dk kalandan büyük görünebilir. docs/supabase-guncelleme-32-olcum-duzeltme.sql çalışınca düzelir.</p>`;
+  return `<div class="fun">${html}</div>${lead}${d1}${silent}${old}`;
+}
+
+/** Ortak çizgi grafiği: x = etiketler, seriler = [ad, renk, değerler(0-1 ya da null), ipucu(i), kesikli] */
+function lineChart(labels, series, opt = {}) {
+  const W = 640, H = opt.h || 250, L = 46, R = 16, T = 14, B = opt.sub ? 50 : 30;
+  const iw = W - L - R, ih = H - T - B;
+  const x = (i) => L + (labels.length === 1 ? iw / 2 : (i * iw) / (labels.length - 1));
+  const max = opt.max || Math.max(0.1, ...series.flatMap((s) => s[2].filter((v) => v != null)));
+  const top = Math.min(1, Math.ceil(max * 10) / 10 || 0.1);
+  const y = (v) => T + ih - (v / top) * ih;
+  const ticks = [0, top / 2, top];
+  let g = ticks.map((t) => `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)"/><text x="${L - 6}" y="${y(t) + 5}" text-anchor="end">%${Math.round(t * 100)}</text>`).join("");
+  const anc = (i) => (labels.length > 2 && i === 0 ? "start" : labels.length > 2 && i === labels.length - 1 ? "end" : "middle");
+  const ax = (i) => x(i) + (anc(i) === "start" ? -8 : anc(i) === "end" ? 8 : 0);
+  g += labels.map((l, i) => `<text x="${ax(i)}" y="${H - B + 20}" text-anchor="${anc(i)}">${esc(l)}</text>${opt.sub ? `<text x="${ax(i)}" y="${H - B + 38}" text-anchor="${anc(i)}" style="font-size:13px;opacity:${opt.weak && opt.weak[i] ? 0.6 : 1}">${esc(opt.sub[i])}</text>` : ""}`).join("");
+  for (const [name, col, vals, , dash] of series) {
+    let d = "", on = false;
+    vals.forEach((v, i) => { if (v == null) { on = false; return; } d += `${on ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`; on = true; });
+    g += `<path d="${d}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" ${dash ? 'stroke-dasharray="5 4"' : ""}/>`;
+    // Az kişili nokta içi boş: "buna fazla güvenme"
+    vals.forEach((v, i) => { if (v != null) g += opt.weak && opt.weak[i] ? `<circle cx="${x(i)}" cy="${y(v)}" r="4.5" fill="var(--card)" stroke="${col}" stroke-width="2"/>` : `<circle cx="${x(i)}" cy="${y(v)}" r="5" fill="${col}" stroke="var(--card)" stroke-width="2"/>`; });
+  }
+  // Dokunma şeritleri: o noktadaki bütün serilerin ayrıntısı
+  const band = labels.length > 1 ? iw / (labels.length - 1) : iw;
+  g += labels.map((l, i) => {
+    const lines = series.map(([name, col, vals, tip]) => vals[i] == null ? "" : `<span style="color:${col}">●</span> ${esc(name)}: <b>%${Math.round(vals[i] * 100)}</b> ${tip ? tip(i) : ""}`).filter(Boolean).join("<br>");
+    return `<rect class="hit" x="${x(i) - band / 2}" y="${T}" width="${band}" height="${ih}" data-tip="<b>${esc(opt.tipTitle ? opt.tipTitle(i) : l)}</b><br>${lines.replace(/"/g, "&quot;")}"/>`;
+  }).join("");
+  const legend = `<div class="legend">${series.map(([name, col, , , dash]) => `<span><i class="${dash ? "dash" : ""}" style="background:${col};color:${col}"></i>${esc(name)}</span>`).join("")}</div>`;
+  return `${legend}<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.label || "")}">${g}</svg>`;
+}
+
+/** Hafta hafta: değişiklikler işe yaradı mı? (geldikleri haftaya göre) */
+function cohortChart(rows) {
+  rows = (rows || []).filter((r) => r.n - (r.silent || 0) > 0).slice(0, 8).reverse();
+  if (rows.length < 2) return '<p class="empty">Karşılaştırmak için en az iki haftalık veri gerekir.</p>';
+  const N = (r) => r.n - (r.silent || 0);
+  const lab = (r) => new Date(r.key + "T12:00:00").toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
+  const rate = (a, b) => (b > 0 ? a / b : null);
+  return lineChart(rows.map(lab), [
+    ["Parça koyan", "var(--s1)", rows.map((r) => rate(r.placed, N(r))), (i) => `(${rows[i].placed}/${N(rows[i])})`],
+    ["Ertesi gün dönen", "var(--s2)", rows.map((r) => rate(r.d1, r.d1e)), (i) => `(${rows[i].d1}/${rows[i].d1e})`],
+    ["Seansı bitiren", "var(--s3)", rows.map((r) => rate(r.finished, N(r))), (i) => `(${rows[i].finished}/${N(rows[i])})`],
+  ], { weak: rows.map((r) => N(r) < 10), sub: rows.map((r) => N(r) + " kişi"), tipTitle: (i) => `${lab(rows[i])} haftası · ${N(rows[i])} kişi`, label: "Haftalara göre parça koyma, ertesi gün dönme ve seans bitirme oranı" });
+}
+
+/** Geri dönüş eğrisi: sürüme göre 1. / 3. / 7. gün */
+function curveChart(rows) {
+  rows = (rows || []).filter((r) => r.key !== "?" && r.d1e >= 5).sort((a, b) => Number(b.key) - Number(a.key)).slice(0, 3);
+  if (!rows.length) return '<p class="empty">Henüz yeterli veri yok.</p>';
+  const cols = ["var(--s1)", "var(--s2)", "var(--s3)"];
+  const pts = [["d1", "d1e", "Ertesi gün"], ["d3", "d3e", "3. gün ve sonrası"], ["d7", "d7e", "7. gün ve sonrası"]];
+  return lineChart(pts.map((p) => p[2]), rows.map((r, k) => [
+    "Sürüm " + r.key + (k ? "" : " (en yeni)"), cols[k],
+    pts.map(([a, b]) => (r[b] >= 3 ? r[a] / r[b] : null)),
+    (i) => `(${rows[k][pts[i][0]]}/${rows[k][pts[i][1]]})`, k > 0,
+  ]), { h: 210, label: "Sürüme göre geri dönüş" });
+}
+
 function render() {
   const { data: d, demo } = state;
+  tipInit();
   const rk = range();
   const r = d.ranges[rk] || {};
   const today = d.ranges.today || {};
@@ -624,9 +781,12 @@ function render() {
   // Seçili dönemin günleri grafikte dolu, diğerleri soluk
   const onDay = (i) => rk === "week" || (rk === "today" ? i === daily.length - 1 : i === daily.length - 2);
 
-  const steps = (r.onboarding || []).some((x) => x.step >= 10) ? STEP_NEW : STEP_OLD;
+  const ob = r.onboarding || [];
+  // Hangi tanıtım bu dönemde daha çok görüldüyse o (eskiden yeni tanıtım hiç görünmüyordu)
+  const seen = (ids) => ids.reduce((a, [id]) => a + (ob.find((x) => x.step === id)?.n || 0), 0);
+  const steps = [STEP_V3, STEP_NEW, STEP_OLD].sort((p, q) => seen(q) - seen(p))[0];
   const funnel = steps.map(([id, name]) => [name, (r.onboarding || []).find((x) => x.step === id)?.n || 0]);
-  funnel.push(["Haydi başla", (r.onboarding_done || {}).start || 0]);
+  funnel.push(["Tanıtımı bitirdi", Object.values(r.onboarding_done || {}).reduce((a, n) => a + (Number(n) || 0), 0)]);
   const out = r.session_outcomes || {};
   const outItems = Object.keys(OUTCOME).map((k) => [OUTCOME[k], out[k] || 0]);
   const ended = outItems.reduce((a, [, n]) => a + n, 0);
@@ -722,6 +882,14 @@ function render() {
         <h2>Satın alanlar</h2><p class="hint">Bütün zamanlar, en yeni üstte. Hangi plan, hangi kilitten geldi.</p>
         ${buyersCard(d.extra)}
       </div>
+    </div>
+
+    <div class="sec"><h3>Nerede kaybediyoruz?</h3></div>
+    <div class="grid" style="margin-top:0">
+      <div class="card"><h2>${RANGE_TITLE[rk]} gelenler</h2><p class="hint">Her adıma ulaşan kişi. Kırmızı: bir önceki adımdan düşen.</p>${d.activation ? funnelChart(d.activation[rk]) : '<p class="empty">Veri yok.</p>'}</div>
+      <div class="card"><h2>Bütün zamanlar</h2><p class="hint">Aynı huni, ilk günden beri gelen herkes.</p>${d.activation ? funnelChart(d.activation.all) : '<p class="empty">Veri yok.</p>'}</div>
+      <div class="card wide"><h2>Hafta hafta</h2><p class="hint">Geldikleri haftaya göre oranlar. Değişiklik işe yaradıysa çizgiler yükselir. Altta kaç kişi olduğu yazar. İçi boş nokta = 10 kişiden az, şansa bağlı olabilir. Noktaya dokun: sayılar.</p>${cohortChart((d.retention || {}).week)}</div>
+      <div class="card wide"><h2>Geri dönüş eğrisi</h2><p class="hint">Sürüme göre: ilk günden sonra kaçı hâlâ açıyor. En az 3 kişilik nokta çizilir.</p>${curveChart((d.retention || {}).version)}</div>
     </div>
 
     ${offersBlock(d.offers, rk)}
