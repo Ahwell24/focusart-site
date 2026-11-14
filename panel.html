@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://fulmocxfmlhzspgtbpmy.supabase.co; base-uri 'none'; form-action 'none'" />
 <meta name="robots" content="noindex, nofollow" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://fulmocxfmlhzspgtbpmy.supabase.co; base-uri 'none'; form-action 'none'" />
 <title>FocusArt Panel</title>
 <!--
   FOCUSART PANEL — v2 (11 Eki 2026).
@@ -135,6 +135,21 @@
   .callout { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: rgba(232,163,61,0.08); font-size: 13px; }
   .callout b { color: var(--accent); }
   .copybtn { float: right; font: inherit; font-size: 12px; background: transparent; color: var(--accent); border: 1px solid currentColor; border-radius: 8px; padding: 3px 10px; cursor: pointer; }
+  /* Hata ayrıntısı (14 Kas 2026) */
+  .ehead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+  .who { border-radius: 6px; padding: 1px 8px; font-size: 11.5px; font-weight: 700; }
+  .who.bad { background: rgba(228,87,74,0.16); color: #ff8a7d; }
+  .who.dev { background: rgba(242,231,211,0.08); color: var(--dim); }
+  .who.unk { background: rgba(232,163,61,0.14); color: var(--accent); }
+  .facts { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; font-size: 12.5px; }
+  .facts i, .before i { display: block; font-style: normal; color: var(--dim); font-size: 11px; letter-spacing: .6px; text-transform: uppercase; }
+  .before { margin-top: 8px; font-size: 12.5px; display: flex; flex-direction: column; gap: 2px; border-left: 2px solid var(--line); padding-left: 10px; }
+  .before .boom { color: var(--coral); font-weight: 600; }
+  /* Ekranda görünmez, sayfa metni okunurken (yapay zekâ) okunur. display:none DEĞİL:
+     o zaman metin de okunmaz. 14 Kas 2026, kullanıcı: "kalsınlar ama gözükmesinler". */
+  .ai-only { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: -1px; padding: 0; border: 0; }
+  .ai-only * { white-space: normal; }
+  .warn35 { background: rgba(232,163,61,0.1); color: var(--accent); border-radius: 12px; padding: 10px 14px; font-size: 13px; margin-bottom: 14px; }
 </style>
 </head>
 <body>
@@ -202,8 +217,10 @@ const ART_NAMES = {
   "ambassadors": "Elçiler"
 };
 // ART_NAMES:END
-const RANGES = [["today", "Bugün"], ["yesterday", "Dün"], ["week", "7 gün"]];
-const RANGE_TITLE = { today: "Bugün", yesterday: "Dün", week: "Son 7 gün" };
+// 30 gün + Tüm zamanlar: 14 Kas 2026 (docs/supabase-guncelleme-35-panel-30gun-hata-teklif.sql)
+const RANGES = [["today", "Bugün"], ["yesterday", "Dün"], ["week", "7 gün"], ["month", "30 gün"], ["all", "Tüm zamanlar"]];
+const RANGE_TITLE = { today: "Bugün", yesterday: "Dün", week: "Son 7 gün", month: "Son 30 gün", all: "Tüm zamanlar" };
+const NEED35 = "Bu dönem için Supabase → SQL Editor: docs/supabase-guncelleme-35-panel-30gun-hata-teklif.sql dosyasını çalıştır.";
 // Tanıtım: [olay kimliği, ad] — GÖSTERİM sırasıyla. Yeni akışın (src/onboarding) kimlikleri
 // 10'dan başlar; eski beş sahne 0-4 (ad sahnesi 9 Eki 2026'da sona alındı).
 const STEP_NEW = [[10, "Dil"], [11, "İlk parça"], [12, "Ne için"], [13, "Engel"], [14, "Süre"], [15, "Ad"], [16, "Hazır"]];
@@ -228,8 +245,10 @@ const LOCK = {
   ambient: "Ortam sesleri", art: "Kilitli eser", frame: "Kilitli çerçeve",
   stats: "İstatistikler", menu: "Menüdeki Premium kartı", photo: "Kendi fotoğrafı",
   tutorial: "İlk tur rehberi", mosaic: "Galeriden tabloya", offer: "Özel teklif sayacı",
+  end_offer: "Özel teklif ekranı", onboarding: "Tanıtımdaki deneme", winback: "Geri dönüş teklifi",
+  tutframe: "Rehberdeki Premium çerçeve", moment: "Doğru an kartı",
 };
-const PLAN = { yearly: "Yıllık", monthly: "Aylık", lifetime: "Ömür boyu", cikis: "Özel teklif", geri_donus: "Geri dönüş" };
+const PLAN = { yearly: "Yıllık", monthly: "Aylık", lifetime: "Ömür boyu", ilk_teklif: "Özel teklif (indirimli ilk yıl)", cikis: "Eski çıkış teklifi", geri_donus: "Geri dönüş" };
 // Satın alma denemesinin sonucu (net/purchases → PurchaseResult)
 const BUY_RESULT = { ok: "Başarılı", cancelled: "Vazgeçti", pending: "Beklemede", error: "Hata", unavailable: "Mağaza hazır değil" };
 const $ = (s) => document.querySelector(s);
@@ -355,31 +374,120 @@ function bars(items, empty = "Henüz veri yok.") {
     <div class="num">${right ?? n}</div></div>`).join("") || `<p class="empty">${esc(empty)}</p>`;
 }
 
+/* ═════════════ HATA KAYITLARI (14 Kas 2026: ayrıntılı) ═════════════
+   Her hata için: NEREDE (uygulamanın hangi bölümü), NE DEMEK (sade dil +
+   bizim mi, cihazın mı), KİMDE (platform, sürüm, ad), NE YAPARKEN (hatadan
+   hemen önceki olaylar), ve yığın izi. */
+
+/** Hatanın yeri (scope) → okunur ad. purchases:buy:yearly gibi alt parçalar ayrıca yazılır. */
+const SCOPE = {
+  global: "Genel (yakalanmamış hata)", promise: "Arka plan işi (promise)", console: "Konsol",
+  home: "Ana ekran", session: "Seans ekranı", framer: "Çerçeveci", picker: "Tablo seçici",
+  purchases: "Mağaza / satın alma", film: "Sinematik film", mosaic: "Galeriden tabloya",
+  shareCard: "Paylaşım kartı", stackCard: "PuzzleStack kartı", morph: "Ana ekran geçişi", tray: "Seans tepsisi",
+};
+const SUB = {
+  buy: "satın alma", restore: "geri yükleme", customer: "abonelik durumu", offerings: "fiyatları çekme",
+  special: "özel teklif fiyatı", "restore-after-owned": "zaten alınmışı geri getirme",
+  yearly: "yıllık", monthly: "aylık", lifetime: "ömür boyu", ilk_teklif: "özel teklif", cikis: "eski çıkış teklifi", geri_donus: "geri dönüş",
+};
+function scopeName(s) {
+  const [head, ...rest] = String(s || "?").split(/[:.]/);
+  const base = SCOPE[head] || PAGE[head] || head;
+  return rest.length ? `${base} → ${rest.map((x) => SUB[x] || x).join(" → ")}` : base;
+}
+/** Sade dille: bu ne, kimin sorunu. [başlık, açıklama, kimin: "biz" | "cihaz" | "?"] */
+function explainError(e) {
+  const m = `${e.scope} ${e.message}`;
+  const rules = [
+    [/NOT_ALLOWED|NotAllowed|BILLING_UNAVAILABLE/i, "Cihazda Google Play ödemesi kapalı", "Play Store'a giriş yapılmamış, Play Store eski ya da cihaz/ülke desteklemiyor. Bizim kodumuz değil; uygulama kişiye “Play Store'a giriş yap, güncelle” der.", "cihaz"],
+    [/PRODUCT_NOT_AVAILABLE|ITEM_UNAVAILABLE|PRODUCT_ALREADY/i, "Ürün ya da teklif mağazada bulunamadı", "Play Console'daki ürün/teklif kimliği ile RevenueCat eşleşmiyor ya da teklif bu kişiye açık değil (ör. daha önce abone olmuş). Play Console → Abonelikler → teklifi kontrol et.", "biz"],
+    [/CONFIGURATION|INVALID_CREDENTIALS|UNEXPECTED_BACKEND/i, "RevenueCat / mağaza ayarı", "Anahtar ya da ürün ayarı yanlış. RevenueCat panelinde ürün ve offering'leri kontrol et.", "biz"],
+    [/STORE_PROBLEM|SERVICE_UNAVAILABLE|SERVICE_TIMEOUT/i, "Google Play geçici sorun", "Play tarafında anlık arıza. Tekrar ederse Play Console'a bak; genelde kendiliğinden geçer.", "cihaz"],
+    [/PAYMENT_PENDING/i, "Ödeme onay bekliyor", "Banka/nakit onayı bekleniyor; hata değil.", "cihaz"],
+    [/NETWORK|Network request failed|timeout|timed out|Failed to fetch|ECONN|ENOTFOUND/i, "İnternet bağlantısı", "Kişinin bağlantısı koptu ya da çok yavaştı. Tek tük olursa sorun değil.", "cihaz"],
+    [/Maximum update depth|Too many re-renders/i, "Sonsuz yeniden çizim", "Bir bileşen kendini durmadan yeniden çiziyor. Yığın izindeki dosyada setState döngüsüne bak.", "biz"],
+    [/undefined is not|Cannot read propert|null is not an object|is not a function|of undefined|of null/i, "Kod hatası: boş değer", "Bir değer beklenmedik şekilde boş geldi. Yığın izindeki ilk FocusArt dosyası yeri gösterir.", "biz"],
+    [/out of memory|OutOfMemory|OOM|allocation/i, "Bellek yetmedi", "Zayıf cihazda büyük resim/film. Zayıf cihaz kademesine bak.", "cihaz"],
+    [/decode|Unsupported image|bitmap/i, "Resim açılamadı", "Seçilen fotoğraf okunamadı (biçim ya da boyut).", "cihaz"],
+    [/share|Sharing|User did not share|cancel/i, "Paylaşım yarıda kaldı", "Kişi paylaşım penceresini kapattı ya da paylaşım uygulaması yoktu.", "cihaz"],
+  ];
+  for (const [re, title, text, who] of rules) if (re.test(m)) return [title, text, who];
+  return ["Bilinmeyen hata", "Metne ve yığın izine bak; hatadan önceki olaylar ne yapıldığını gösterir.", "?"];
+}
+/** "android 34" → "Android 14 (API 34)"; "ios 17.4" → "iOS 17.4" */
+function platformName(p) {
+  const [os, v] = String(p || "?").split(" ");
+  if (os === "android") {
+    const api = { 36: "16", 35: "15", 34: "14", 33: "13", 32: "12L", 31: "12", 30: "11", 29: "10", 28: "9", 27: "8.1", 26: "8", 25: "7.1", 24: "7" }[v];
+    return api ? `Android ${api}` : `Android (API ${v})`;
+  }
+  if (os === "ios") return `iOS ${v}`;
+  if (os === "web") return "Web";
+  return p || "?";
+}
+/** Hatadan önceki olay → okunur cümle */
+function eventName(b) {
+  const p = b.props || {};
+  const N = {
+    app_open: "Uygulamayı açtı", app_bg: "Arka plana aldı", session_start: `Seans başlattı${p.minutes ? ` (${p.minutes} dk)` : ""}`,
+    session_end: `Seans bitti: ${OUTCOME[p.outcome] || p.outcome || "?"}`, page_open: `Açtı: ${PAGE[p.page] || p.page || "?"}`,
+    paywall_open: `Ödeme ekranını açtı (${LOCK[p.from] || p.from || "?"})`, paywall_cta: `Satın al'a bastı (${PLAN[p.plan] || p.plan || "?"})`,
+    paywall_buy: `Satın alma: ${BUY_RESULT[p.result] || p.result || "?"} (${PLAN[p.plan] || p.plan || "?"})`,
+    end_offer_open: "Özel teklifi açtı", end_offer_cta: "Özel teklifte Satın al'a bastı",
+    end_offer_result: `Özel teklif sonucu: ${BUY_RESULT[p.r] || p.r || "?"}`, art_picked: `Tablo seçti: ${ART_NAMES[p.art] || p.art || "?"}`,
+    onboarding_step: `Tanıtım adımı ${p.step ?? "?"}`, onboarding_done: "Tanıtımı bitirdi", tease_show: "Premium kartı gördü", tease_tap: "Premium kartına dokundu",
+  };
+  return N[b.name] || b.name;
+}
+const when = (iso) => new Date(iso).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
 /** Seçili dönemin hataları: aynı yer + aynı metin tek satır, en yeni üstte */
 function errorList(extra, rk, today) {
   if (!extra) return '<p class="empty">Hata metinleri için Supabase → SQL Editor: docs/supabase-guncelleme-12-panel-premium-hatalar.sql dosyasını çalıştır.</p>';
   const dayOf = (back) => { const d = new Date(today + "T12:00:00"); d.setDate(d.getDate() - back); return d.toLocaleDateString("sv-SE"); };
-  const days = rk === "today" ? [dayOf(0)] : rk === "yesterday" ? [dayOf(1)] : null;
+  const span = { today: [0, 0], yesterday: [1, 1], week: [6, 0], month: [29, 0] }[rk];
+  const from = span ? dayOf(span[0]) : null, to = span ? dayOf(span[1]) : null;
   const groups = new Map();
   for (const e of extra.errors || []) {
-    if (days && !days.includes(e.day)) continue;
+    if (from && (e.day < from || e.day > to)) continue;
     const k = e.scope + " | " + e.message;
     const g = groups.get(k);
-    if (!g) groups.set(k, { ...e, versions: [...(e.versions || [])] });
+    if (!g) groups.set(k, { ...e, versions: [...(e.versions || [])], platforms: [...(e.platforms || [])], names: [...(e.names || [])], days: 1 });
     else {
       g.n += e.n;
+      g.days += 1;
       // Günler arası aynı cihaz iki kez sayılmasın diye toplanmaz: en yükseği
       g.devices = Math.max(g.devices, e.devices);
-      for (const v of e.versions || []) if (!g.versions.includes(v)) g.versions.push(v);
-      if (e.last > g.last) { g.last = e.last; g.stack = e.stack; }
+      for (const [key, arr] of [["versions", e.versions], ["platforms", e.platforms], ["names", e.names]])
+        for (const v of arr || []) if (!g[key].includes(v)) g[key].push(v);
+      if (e.first && (!g.first || e.first < g.first)) g.first = e.first;
+      if (e.last > g.last) { g.last = e.last; g.stack = e.stack; g.before = e.before; }
     }
   }
   const list = [...groups.values()].sort((a, b) => (a.last < b.last ? 1 : -1));
   if (!list.length) return '<p class="empty">Bu dönemde hata yok.</p>';
-  return `<ul class="elist">${list.map((e) => `
-    <li><div class="msg">${esc(e.message || "(metin yok)")}</div>
-      <div class="em">${esc(e.scope)} · ${e.n} kez · ${e.devices} cihaz · sürüm ${esc(e.versions.sort().join(", "))} · son ${esc(new Date(e.last).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}</div>
-      ${e.stack ? `<details><summary>Yığın izi</summary><pre>${esc(e.stack)}</pre></details>` : ""}</li>`).join("")}</ul>`;
+  const ours = list.filter((e) => explainError(e)[2] === "biz").length;
+  const theirs = list.filter((e) => explainError(e)[2] === "cihaz").length;
+  const WHO = { biz: ["Bizim kod / ayar", "bad"], cihaz: ["Cihaz / bağlantı", "dev"], "?": ["Bakılmalı", "unk"] };
+  return `<p class="note" style="margin:0 0 6px">${list.length} farklı hata · <b style="color:var(--coral)">${ours}</b> bizim kod/ayar · ${theirs} cihaz/bağlantı · ${list.length - ours - theirs} bakılmalı</p>
+    <ul class="elist">${list.map((e) => {
+      const [title, text, who] = explainError(e);
+      const before = (e.before || []).slice().reverse();
+      return `
+    <li><div class="ehead"><span class="who ${WHO[who][1]}">${WHO[who][0]}</span><b>${esc(title)}</b> <span class="meta">· ${esc(scopeName(e.scope))}</span></div>
+      <div class="msg">${esc(e.message || "(metin yok)")}</div>
+      <div class="em">${esc(text)}</div>
+      <div class="facts">
+        <span><i>Kaç kez</i>${e.n} kez · ${e.devices} cihaz${e.days > 1 ? ` · ${e.days} ayrı gün` : ""}</span>
+        <span><i>Sürüm</i>${esc(e.versions.sort().join(", ") || "?")}</span>
+        <span><i>Cihaz</i>${esc((e.platforms || []).map(platformName).join(", ") || "bilinmiyor")}</span>
+        <span><i>Kimde</i>${e.names && e.names.length ? esc(e.names.slice(0, 5).join(", ")) + (e.names.length > 5 ? ` +${e.names.length - 5}` : "") : '<span class="meta">ad yok</span>'}</span>
+        <span><i>İlk / son</i>${e.first ? esc(when(e.first)) + " → " : ""}${esc(when(e.last))}</span>
+      </div>
+      ${before.length ? `<div class="before"><i>Hatadan hemen önce</i>${before.map((b) => `<span>${esc(new Date(b.at).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }))} ${esc(eventName(b))}</span>`).join("")}<span class="boom">${esc(new Date(e.err_at || e.last).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }))} hata</span></div>` : e.before === undefined ? "" : '<div class="before"><i>Hatadan hemen önce</i><span class="meta">son 30 dakikada olay yok</span></div>'}
+      ${e.stack ? `<details><summary>Yığın izi</summary><pre>${esc(e.stack)}</pre></details>` : ""}</li>`;
+    }).join("")}</ul>`;
 }
 
 const NEED17 = '<p class="empty">Bunun için Supabase → SQL Editor: docs/supabase-guncelleme-17-panel-satis-ve-ilgi.sql dosyasını çalıştır.</p>';
@@ -423,12 +531,13 @@ function buyersCard(extra) {
   if (!list.length) return '<p class="empty">Henüz satın alan yok.</p>';
   const y = list.filter((b) => b.plan === "yearly").length;
   const m = list.filter((b) => b.plan === "monthly").length;
-  const when = (iso) => new Date(iso).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const off = list.filter((b) => b.plan === "ilk_teklif" || b.plan === "cikis").length;
   return `
-    <div class="split" style="margin-top:0;padding-top:0;border-top:0;margin-bottom:14px">
+    <div class="split" style="margin-top:0;padding-top:0;border-top:0;margin-bottom:14px;grid-template-columns:repeat(4,1fr)">
       <div><b>${y}</b><span>Yıllık</span></div>
       <div><b>${m}</b><span>Aylık</span></div>
-      <div><b>${list.length - y - m}</b><span>Ömür boyu ve teklifler</span></div>
+      <div><b>${off}</b><span>Özel teklif</span></div>
+      <div><b>${list.length - y - m - off}</b><span>Ömür boyu ve diğer</span></div>
     </div>
     <div class="tscroll"><table>
       <tr><th>Ad</th><th>Plan</th><th>Ülke</th><th>Nereden</th><th>Tarih</th></tr>
@@ -442,39 +551,61 @@ function buyersCard(extra) {
     <p class="note">Kişi başına son başarılı satın alma. Kesin gelir ve iptaller RevenueCat panelinde.</p>`;
 }
 
-/** Özel teklif ve deneme: seçili dönemin sayıları + ödeyenler */
+/**
+ * ÖZEL TEKLİF (14 Kas 2026, yeni teklife göre). Rehber bitince ömürde bir kez
+ * açılan indirimli ilk yıl (paywall/EndOffer); 24 saat sürer, kapatılırsa ana
+ * ekrandaki sayaçtan yeniden açılır. Eski "çıkış teklifi" uygulamada kapalı;
+ * eski verisi toplamlarda duruyor.
+ */
 function offersBlock(o, rk) {
   if (!o) return '<div class="sec"><h3>Özel teklif ve deneme</h3></div><div class="card"><p class="empty">Bunun için Supabase → SQL Editor: docs/supabase-guncelleme-28-panel-teklif-deneme.sql dosyasını çalıştır.</p></div>';
+  const v35 = (o.all || {}).offer_tap !== undefined;
   const x = o[rk] || {};
   const all = o.all || {};
-  const card = (title, k, sub) => `<div class="card"><h2>${title}</h2><div class="big">${x[k] || 0}</div><div class="sub">${sub} · toplam ${all[k] || 0}</div></div>`;
+  const missing = !o[rk];
+  const card = (title, k, sub) => `<div class="card"><h2>${title}</h2><div class="big">${missing ? "—" : x[k] || 0}</div><div class="sub">${sub}${rk === "all" ? "" : ` · toplam ${all[k] ?? 0}`}</div></div>`;
   const people = o.people || [];
-  const when = (iso) => new Date(iso).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const offerPeople = people.filter((b) => b.plan === "ilk_teklif" || b.plan === "cikis");
+  const mins = (m) => (m == null ? "—" : m < 60 ? `${m} dk` : `${Math.floor(m / 60)} sa ${m % 60} dk`);
+  const seen = x.offer_seen || 0;
   return `
     <div class="sec"><h3>Özel teklif ve deneme · ${RANGE_TITLE[rk]}</h3></div>
+    ${v35 ? "" : '<div class="warn35">Sunucu hâlâ ESKİ teklifi sayıyor: yeni özel teklif (rehber sonu) burada görünmez, aldıranlar 0 çıkar. docs/supabase-guncelleme-35-panel-30gun-hata-teklif.sql çalışınca düzelir.</div>'}
+    ${missing ? `<div class="warn35">${NEED35}</div>` : ""}
+    <p class="hint" style="color:var(--dim);font-size:12.5px;margin:0 0 12px">Rehber bitince bir kez çıkan indirimli ilk yıl teklifi. 24 saat geçerli; kapatan kişi ana ekrandaki sayaçtan yeniden açabilir.</p>
     <div class="kpis" style="margin-top:0">
-      ${card("Özel teklifi gören", "offer_seen", "kişi")}
-      ${card("Özel teklifi alan", "offer_taken", pct(x.offer_taken || 0, x.offer_seen || 0))}
-      ${card("1 saat içinde ödeyen", "in_hour", "teklif açılınca herhangi bir plan")}
+      ${card("Teklifi gören", "offer_seen", "kişi")}
+      ${card("Satın al'a basan", "offer_tap", pct(x.offer_tap || 0, seen) + " gördüklerine göre")}
+      ${card("Teklifi alan", "offer_taken", pct(x.offer_taken || 0, seen) + " gördüklerine göre")}
+      ${card("24 saat içinde ödeyen", "in_hour", "teklif açıldıktan sonra herhangi bir plan")}
       ${card("Deneme başlatan", "trial", "yıllık planda")}
     </div>
     <div class="grid">
       <div class="card">
-        <h2>Ödeyenler</h2><p class="hint">Bu dönemde plana göre kişi. Deneme başlatanlar yıllığa dahil değil.</p>
-        ${bars([["Yıllık", x.yearly || 0], ["Aylık", x.monthly || 0], ["Ömür boyu", x.lifetime || 0], ["Özel teklif", x.offer_taken || 0], ["Geri dönüş", x.winback_taken || 0]])}
+        <h2>Teklif hunisi</h2><p class="hint">Gören kişiden kaçı neyi yaptı. Vazgeçen: Play penceresini kapatan.</p>
+        ${seen || x.offer_tap ? bars([
+          ["Gördü", seen, `${seen} <small>kişi</small>`],
+          ["Sayaçtan yeniden açtı", x.reopen || 0, `${x.reopen || 0} <small>${pct(x.reopen || 0, seen)}</small>`, "Kapatıp ana ekrandaki sayaca dokunarak teklifi bir daha açan"],
+          ["Satın al'a bastı", x.offer_tap || 0, `${x.offer_tap || 0} <small>${pct(x.offer_tap || 0, seen)}</small>`],
+          ["Play'de vazgeçti", x.offer_cancel || 0, `${x.offer_cancel || 0} <small>${pct(x.offer_cancel || 0, x.offer_tap || 0)}</small>`, "Basanlara göre"],
+          ["Hata / mağaza hazır değil", x.offer_fail || 0, `${x.offer_fail || 0} <small>${pct(x.offer_fail || 0, x.offer_tap || 0)}</small>`, "Basanlara göre. Ayrıntı Hata kartında (Mağaza / satın alma)"],
+          ["Aldı", x.offer_taken || 0, `${x.offer_taken || 0} <small>${pct(x.offer_taken || 0, seen)}</small>`],
+        ]) : '<p class="empty">Bu dönemde teklifi gören olmadı.</p>'}
       </div>
       <div class="card">
-        <h2>Deneme ve geri dönüş</h2><p class="hint">Hatırlatma sorusu yalnızca denemeyle alanlara çıkar.</p>
-        ${bars([["Hatırlatma isteyen", x.remind_yes || 0], ["Hatırlatma istemeyen", x.remind_no || 0], ["Geri dönüş teklifini gören", x.winback_seen || 0], ["Geri dönüş teklifini alan", x.winback_taken || 0]])}
+        <h2>Ödeyenler</h2><p class="hint">Bu dönemde plana göre kişi. Deneme başlatanlar yıllığa dahil değil.</p>
+        ${bars([["Özel teklif (ilk yıl)", x.offer_taken || 0], ["Yıllık", x.yearly || 0], ["Aylık", x.monthly || 0], ["Ömür boyu", x.lifetime || 0], ["Geri dönüş", x.winback_taken || 0]])}
+        <p class="note">Hatırlatma (deneme): ${x.remind_yes || 0} istedi · ${x.remind_no || 0} istemedi. Geri dönüş teklifi: ${x.winback_seen || 0} gördü, ${x.winback_taken || 0} aldı.</p>
       </div>
       <div class="card wide">
-        <h2>Kim, ne zaman aldı?</h2><p class="hint">Bütün zamanlar, en yeni üstte. Süre: özel teklif açıldıktan sonra geçen.</p>
+        <h2>Kim, ne zaman aldı?</h2><p class="hint">Bütün zamanlar, en yeni üstte. Süre: özel teklif ilk açıldıktan sonra geçen (24 saat içindeyse). ${offerPeople.length} kişi özel tekliften aldı.</p>
         ${people.length ? `<div class="tscroll"><table>
-          <tr><th>Ad</th><th>Aldığı</th><th>Süre</th><th>Ülke</th><th>Tarih</th></tr>
+          <tr><th>Ad</th><th>Aldığı</th><th>Nereden</th><th>Süre</th><th>Ülke</th><th>Tarih</th></tr>
           ${people.map((b) => `<tr>
             <td>${b.name ? esc(b.name) : '<span class="meta">(ad yok)</span>'}</td>
             <td><span class="tag ${b.plan === "monthly" ? "m" : ""}">${b.trial ? "Deneme" : esc(PLAN[b.plan] || b.plan || "?")}</span></td>
-            <td>${b.mins == null ? "—" : `${b.mins} dk`}</td>
+            <td>${esc(b.from ? LOCK[b.from] || b.from : "—")}</td>
+            <td>${mins(b.mins)}</td>
             <td>${esc(b.geo ? country(b.geo) : "—")}</td>
             <td>${esc(when(b.at))}</td></tr>`).join("")}
         </table></div>` : '<p class="empty">Henüz satın alan yok.</p>'}
@@ -505,7 +636,7 @@ function activationCard(act, rk) {
   const items = [["15 dk'ya kadar", m.to15], ["16–30 dk", m.to30], ["31–60 dk", m.to60], ["60 dk üstü", m.over60], ["Bilinmiyor", m.open]];
   return `
     <div class="twocol">
-      <div><h4>${RANGE_TITLE[rk]} gelenler</h4>${activationBars(act[rk])}</div>
+      <div><h4>${RANGE_TITLE[rk]} gelenler</h4>${act[rk] ? activationBars(act[rk]) : `<p class="empty">${NEED35}</p>`}</div>
       <div><h4>Bütün zamanlar</h4>${activationBars(act.all)}</div>
     </div>
     <div class="twocol" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)">
@@ -557,14 +688,15 @@ function retTable(rows, label, withTrend) {
 window.copySummary = (btn) => {
   const d = state.data || {};
   const r = d.retention || {};
-  const text = JSON.stringify({ tarih: new Date().toISOString().slice(0, 10), hepsi: r.all && r.all[0], haftalar: (r.week || []).slice(0, 4), odak: r.focus, boler: r.block, sure: r.minutes, surum: r.version, ilkSeans: d.activation && d.activation.all });
+  const text = JSON.stringify({ tarih: new Date().toISOString().slice(0, 10), hepsi: r.all && r.all[0], haftalar: (r.week || []).slice(0, 4), odak: r.focus, boler: r.block, sure: r.minutes, surum: r.version, ilkSeans: d.activation && d.activation.all, teklif: d.offers && d.offers.all, hataSayisi30: d.ranges && d.ranges.month ? d.ranges.month.errors : undefined });
   navigator.clipboard.writeText(text).then(() => { btn.textContent = "Kopyalandı"; });
 };
 function retentionBlock(r) {
   if (!r) return '<div class="card"><p class="empty">Bunun için Supabase → SQL Editor: docs/supabase-guncelleme-23-panel-geri-donus.sql dosyasını çalıştır.</p></div>';
   const a = (r.all && r.all[0]) || {};
   const bought = (a.buy_offer || 0) + (a.buy_other || 0);
-  const NAMES = { study: "Ders", work: "İş", reading: "Okuma", writing: "Yazı", code: "Kod", design: "Tasarım", art: "Sanat", other: "Başka bir şey", phone: "Telefon", notif: "Bildirimler", social: "Sosyal medya", mind: "Dağılan aklım", start: "Başlayamamak", noise: "Gürültü", tired: "Yorgunluk" };
+  const NAMES = { study: "Ders", work: "İş", reading: "Okuma", writing: "Yazı", code: "Kod", design: "Tasarım", art: "Sanat", other: "Başka bir şey", phone: "Telefon", notif: "Bildirimler", social: "Sosyal medya", mind: "Dağılan aklım", start: "Başlayamamak", noise: "Gürültü", tired: "Yorgunluk",
+    youtube: "YouTube", instagram: "Instagram", tiktok: "TikTok", play: "Play Store'da arama", friend: "Arkadaş", skip: "Geçti" };
   const named = (rows, suffix) => (rows || []).filter((x) => x.key !== "—").map((x) => ({ ...x, key: (NAMES[x.key] || x.key) + (suffix || "") })).sort((p, q) => q.n - p.n);
   return `
     <div class="sec"><h3>Kalıyorlar mı?</h3><button type="button" onclick="copySummary(this)" class="copybtn">Özeti kopyala</button></div>
@@ -579,6 +711,9 @@ function retentionBlock(r) {
 
     <div class="sec"><h3>Değişiklik işe yaradı mı?</h3></div>
     <div class="card"><p class="hint">Geldikleri haftaya göre. ▲▼ önceki haftaya göre fark; 20 kişiden azsa soluk, şansa bağlı olabilir.</p>${retTable(r.week, "Hafta", true)}</div>
+
+    <div class="sec"><h3>Nereden geldiler?</h3></div>
+    <div class="card"><p class="hint">Tanıtımdaki "Bizi nereden duydun?" cevabı (10 Kas 2026'dan sonra gelenler). Videoların kişi getirip getirmediği burada görünür.</p>${r.source && r.source.some((x) => x.key !== "—") ? retTable(named(r.source).concat(), "Kaynak") : '<p class="empty">Henüz cevap yok. Uygulama güncellemesi ve SQL 32 gerekir.</p>'}</div>
 
     <div class="sec"><h3>Para ve anahtar</h3></div>
     <div class="card">${bars([
@@ -767,6 +902,17 @@ function curveChart(rows) {
   ]), { h: 210, label: "Sürüme göre geri dönüş" });
 }
 
+/** Gizli grafiklerin sayıları, düz metin (yapay zekâ SVG'yi okuyamayabilir) */
+function chartText(ret) {
+  ret = ret || {};
+  const N = (r) => r.n - (r.silent || 0);
+  const r100 = (a, b) => (b > 0 ? `%${Math.round((a / b) * 100)} (${a}/${b})` : "—");
+  const weeks = (ret.week || []).filter((r) => N(r) > 0).slice(0, 8);
+  const vers = (ret.version || []).filter((r) => r.key !== "?");
+  return `<div class="card"><h2>Hafta hafta (metin)</h2><ul>${weeks.map((r) => `<li>${esc(r.key)} haftası, ${N(r)} kişi: parça koyan ${r100(r.placed || 0, N(r))}, ertesi gün dönen ${r100(r.d1 || 0, r.d1e || 0)}, seansı bitiren ${r100(r.finished || 0, N(r))}</li>`).join("") || "<li>veri yok</li>"}</ul>
+    <h2>Geri dönüş eğrisi (metin)</h2><ul>${vers.map((r) => `<li>Sürüm ${esc(r.key)}, ${r.n} kişi: ertesi gün ${r100(r.d1 || 0, r.d1e || 0)}, 3. gün+ ${r100(r.d3 || 0, r.d3e || 0)}, 7. gün+ ${r100(r.d7 || 0, r.d7e || 0)}</li>`).join("") || "<li>veri yok</li>"}</ul></div>`;
+}
+
 function render() {
   const { data: d, demo } = state;
   tipInit();
@@ -776,10 +922,13 @@ function render() {
   const pw = r.paywall || {};
   const it = d.extra && d.extra.interest ? d.extra.interest[rk] : null;
   const buys = it ? Object.entries(it.buy_results || {}) : [];
-  const daily = d.daily || [];
+  // 30 gün ve Tüm zamanlar: son 30 gün; diğerleri: son 7 gün
+  const wide = rk === "month" || rk === "all";
+  const daily = (d.daily || []).slice(wide ? -30 : -7);
   const maxDay = Math.max(1, ...daily.map((x) => x.n));
   // Seçili dönemin günleri grafikte dolu, diğerleri soluk
-  const onDay = (i) => rk === "week" || (rk === "today" ? i === daily.length - 1 : i === daily.length - 2);
+  const onDay = (i) => rk === "week" || wide || (rk === "today" ? i === daily.length - 1 : i === daily.length - 2);
+  const missing = !d.ranges[rk];
 
   const ob = r.onboarding || [];
   // Hangi tanıtım bu dönemde daha çok görüldüyse o (eskiden yeni tanıtım hiç görünmüyordu)
@@ -796,7 +945,7 @@ function render() {
     ["Açan", opened, `${opened} <small>kişi</small>`, `${pw.opens || 0} kez açıldı`],
     ["Yok sayan", pw.ignore_people || 0, `${pw.ignore_people || 0} <small>${pct(pw.ignore_people || 0, opened)}</small>`, "Açıp satın alma düğmesine hiç basmayan"],
     ["Düğmeye basan", pw.cta_people || 0, `${pw.cta_people || 0} <small>${pct(pw.cta_people || 0, opened)}</small>`, `${pw.cta || 0} kez basıldı`],
-    ["Satın alan", pw.bought || 0, `${pw.bought || 0} <small>${pct(pw.bought || 0, opened)}</small>`, `Yıllık ${pw.bought_yearly || 0} · Aylık ${pw.bought_monthly || 0}`],
+    ["Satın alan", pw.bought || 0, `${pw.bought || 0} <small>${pct(pw.bought || 0, opened)}</small>`, `Yıllık ${pw.bought_yearly || 0} · Aylık ${pw.bought_monthly || 0}${pw.bought_offer !== undefined ? ` · Özel teklif ${pw.bought_offer}` : ""}`],
   ];
 
   $("#app").innerHTML = `
@@ -823,9 +972,10 @@ function render() {
       <div class="seg" role="group" aria-label="Dönem">${RANGES.map(([k, lab]) =>
         `<button data-range="${k}" aria-pressed="${k === rk}">${lab}</button>`).join("")}</div>
     </div>
+    ${missing ? `<div class="warn35">${NEED35}</div>` : ""}
     <div class="kpis">
       <div class="card"><h2>Giren</h2><div class="big">${r.active ?? 0}</div><div class="sub">kişi</div></div>
-      <div class="card"><h2>Yeni gelen</h2><div class="big">${d.extra && d.extra.new ? d.extra.new[rk] ?? 0 : "—"}</div><div class="sub">ilk kez açan</div></div>
+      <div class="card"><h2>Yeni gelen</h2><div class="big">${d.extra && d.extra.new && d.extra.new[rk] !== undefined ? d.extra.new[rk] : "—"}</div><div class="sub">ilk kez açan</div></div>
       <button class="card tap" id="errs" aria-expanded="${state.errOpen}"><h2>Hata</h2><div class="big ${(r.errors || 0) > 0 ? "bad" : ""}">${r.errors ?? 0}</div><div class="sub">${(r.errors || 0) > 0 ? `${r.error_devices || 0} cihazda` : "kayıt yok"} · ${state.errOpen ? "gizle" : "göster"}</div></button>
       <div class="card"><h2>Ödeme ekranını açan</h2><div class="big">${opened}</div><div class="sub">kişi · ${pw.opens || 0} kez</div></div>
       <div class="card"><h2>Satın alan</h2><div class="big">${pw.bought || 0}</div><div class="sub">kişi</div></div>
@@ -873,9 +1023,9 @@ function render() {
       </div>
 
       <div class="card wide">
-        <h2>Günlük giriş</h2><p class="hint">Son 7 gün, uygulamayı o gün açan kişi.</p>
+        <h2>Günlük giriş</h2><p class="hint">Son ${daily.length} gün, uygulamayı o gün açan kişi.</p>
         <div class="cols">${daily.map((x, i) => `<div class="${onDay(i) ? "on" : ""}" title="${esc(dayLabel(x.day))}: ${x.n} kişi" style="height:${(x.n / maxDay) * 100}%"><span>${x.n}</span></div>`).join("")}</div>
-        <div class="axis">${daily.map((x) => `<span>${esc(dayLabel(x.day))}</span>`).join("")}</div>
+        <div class="axis">${daily.map((x, i) => `<span>${!wide || i % 5 === 4 || i === daily.length - 1 ? esc(dayLabel(x.day)) : ""}</span>`).join("")}</div>
       </div>
 
       <div class="card wide">
@@ -884,13 +1034,18 @@ function render() {
       </div>
     </div>
 
-    <div class="sec"><h3>Nerede kaybediyoruz?</h3></div>
+    <!-- Ekranda gizli, sayfa metninde duruyor (14 Kas 2026, kullanıcı: "gerek yok, kalsınlar ama
+         gözükmesinler, yapay zekâ okurken görsün"). Grafiklerin sayıları da düz metin olarak altta. -->
+    <section class="ai-only" aria-label="Yapay zekâ için ayrıntı (ekranda gizli)">
+    <div class="sec"><h3>Nerede kaybediyoruz? (yapay zekâ için, ekranda gizli)</h3></div>
     <div class="grid" style="margin-top:0">
       <div class="card"><h2>${RANGE_TITLE[rk]} gelenler</h2><p class="hint">Her adıma ulaşan kişi. Kırmızı: bir önceki adımdan düşen.</p>${d.activation ? funnelChart(d.activation[rk]) : '<p class="empty">Veri yok.</p>'}</div>
       <div class="card"><h2>Bütün zamanlar</h2><p class="hint">Aynı huni, ilk günden beri gelen herkes.</p>${d.activation ? funnelChart(d.activation.all) : '<p class="empty">Veri yok.</p>'}</div>
       <div class="card wide"><h2>Hafta hafta</h2><p class="hint">Geldikleri haftaya göre oranlar. Değişiklik işe yaradıysa çizgiler yükselir. Altta kaç kişi olduğu yazar. İçi boş nokta = 10 kişiden az, şansa bağlı olabilir. Noktaya dokun: sayılar.</p>${cohortChart((d.retention || {}).week)}</div>
       <div class="card wide"><h2>Geri dönüş eğrisi</h2><p class="hint">Sürüme göre: ilk günden sonra kaçı hâlâ açıyor. En az 3 kişilik nokta çizilir.</p>${curveChart((d.retention || {}).version)}</div>
     </div>
+    ${chartText(d.retention)}
+    </section>
 
     ${offersBlock(d.offers, rk)}
 
@@ -968,8 +1123,8 @@ function sample() {
   });
   return {
     generated_at: new Date().toISOString(), today: iso(0), now_active: 2, users_total: 19, devices_total: 24, min_version: 2,
-    daily: [4, 2, 1, 1, 2, 9, 7].map((n, i) => ({ day: iso(6 - i), n })),
-    ranges: { today: one(1), yesterday: { ...one(1), active: 9 }, week: one(3) },
+    daily: Array.from({ length: 30 }, (_, i) => ({ day: iso(29 - i), n: [4, 2, 1, 1, 2, 9, 7, 3, 5][i % 9] })),
+    ranges: { today: one(1), yesterday: { ...one(1), active: 9 }, week: one(3), month: one(8), all: one(15) },
     retention: { cohort: 8, d1_eligible: 8, d1: 3, d7_eligible: 4, d7: 3 },
     retention: {
       all: [{ key: "Hepsi", n: 69, key_earn: 18, key_use: 11, surprise: 2, onboarded: 36, placed: 12, finished: 4, d1: 5, d1e: 66, d3: 3, d3e: 60, d7: 2, d7e: 50, gone: 30, gonee: 40, paywall: 28, exited: 20, film: 14, after_x: 9, buy_offer: 1, buy_other: 1, remind_yes: 6, remind_no: 3, nps_n: 5, nps_avg: 7.8, nps_hi: 2, nps_lo: 1 }],
@@ -979,7 +1134,7 @@ function sample() {
       block: [{ key: "phone", n: 34, onboarded: 24, placed: 10, finished: 5, d1: 4, d1e: 34, d3: 2, d3e: 34, d7: 1, d7e: 34, gone: 17, gonee: 34, buy_offer: 1, buy_other: 1 }, { key: "mind", n: 15, onboarded: 11, placed: 5, finished: 2, d1: 2, d1e: 15, d3: 1, d3e: 15, d7: 1, d7e: 15, gone: 8, gonee: 15, buy_offer: 1, buy_other: 1 }],
       minutes: [{ key: "25", n: 25, onboarded: 18, placed: 8, finished: 4, d1: 3, d1e: 25, d3: 2, d3e: 25, d7: 1, d7e: 25, gone: 13, gonee: 25, buy_offer: 1, buy_other: 1 }, { key: "15", n: 22, onboarded: 15, placed: 7, finished: 3, d1: 3, d1e: 22, d3: 2, d3e: 22, d7: 1, d7e: 22, gone: 11, gonee: 22, buy_offer: 1, buy_other: 1 }, { key: "45", n: 8, onboarded: 6, placed: 2, finished: 1, d1: 1, d1e: 8, d3: 1, d3e: 8, d7: 0, d7e: 8, gone: 4, gonee: 8, buy_offer: 1, buy_other: 1 }],
     },
-    activation: Object.fromEntries([["today", 1], ["yesterday", 2], ["week", 4], ["all", 9]].map(([k, m]) => [k, {
+    activation: Object.fromEntries([["today", 1], ["yesterday", 2], ["week", 4], ["month", 7], ["all", 9]].map(([k, m]) => [k, {
       new: 6 * m, onboarded: 5 * m, starter_done: 4 * m, own_started: 2 * m, own_finished: m, d1_eligible: 5 * m, d1: m,
       minutes: { open: m, to15: 2 * m, to30: 3 * m, to60: m, over60: 0 },
     }])),
@@ -997,17 +1152,18 @@ function sample() {
     offers: {
       today: { offer_seen: 4, offer_taken: 1, in_hour: 1, trial: 2, remind_yes: 1, remind_no: 1, yearly: 0, monthly: 1, lifetime: 0, winback_seen: 0, winback_taken: 0 },
       yesterday: { offer_seen: 6, offer_taken: 0, in_hour: 1, trial: 1, remind_yes: 1, remind_no: 0, yearly: 1, monthly: 0, lifetime: 0, winback_seen: 1, winback_taken: 0 },
-      week: { offer_seen: 21, offer_taken: 2, in_hour: 4, trial: 5, remind_yes: 3, remind_no: 2, yearly: 1, monthly: 2, lifetime: 1, winback_seen: 2, winback_taken: 1 },
-      all: { offer_seen: 30, offer_taken: 2, in_hour: 4, trial: 5, remind_yes: 3, remind_no: 2, yearly: 2, monthly: 3, lifetime: 1, winback_seen: 2, winback_taken: 1 },
+      week: { offer_seen: 21, offer_tap: 6, offer_cancel: 3, offer_fail: 1, reopen: 5, offer_taken: 2, in_hour: 4, trial: 5, remind_yes: 3, remind_no: 2, yearly: 1, monthly: 2, lifetime: 1, winback_seen: 2, winback_taken: 1 },
+      month: { offer_seen: 26, offer_tap: 7, offer_cancel: 3, offer_fail: 1, reopen: 6, offer_taken: 2, in_hour: 4, trial: 5, remind_yes: 3, remind_no: 2, yearly: 2, monthly: 3, lifetime: 1, winback_seen: 2, winback_taken: 1 },
+      all: { offer_seen: 30, offer_tap: 8, offer_cancel: 4, offer_fail: 1, reopen: 7, offer_taken: 2, in_hour: 4, trial: 5, remind_yes: 3, remind_no: 2, yearly: 2, monthly: 3, lifetime: 1, winback_seen: 2, winback_taken: 1 },
       people: [
-        { name: "Elif", geo: "TR", plan: "cikis", at: new Date(Date.now() - 2 * 36e5).toISOString(), trial: false, mins: 12 },
+        { name: "Elif", geo: "TR", plan: "ilk_teklif", from: "end_offer", at: new Date(Date.now() - 2 * 36e5).toISOString(), trial: false, mins: 192 },
         { name: "Marco", geo: "ES", plan: "yearly", at: new Date(Date.now() - 26 * 36e5).toISOString(), trial: true, mins: 41 },
         { name: "", geo: "DE", plan: "monthly", at: new Date(Date.now() - 3 * 864e5).toISOString(), trial: false, mins: null },
       ],
     },
     extra: {
-      premium_total: 3, new: { today: 2, yesterday: 3, week: 8 },
-      interest: Object.fromEntries([["today", 1], ["yesterday", 1], ["week", 3]].map(([k, m]) => [k, {
+      premium_total: 3, new: { today: 2, yesterday: 3, week: 8, month: 31, all: 143 },
+      interest: Object.fromEntries([["today", 1], ["yesterday", 1], ["week", 3], ["month", 6], ["all", 9]].map(([k, m]) => [k, {
         tease: [{ from: "art", shown: 6 * m, shown_people: 4 * m, tapped: 2 * m, tapped_people: 2 * m },
           { from: "ambient", shown: 3 * m, shown_people: 3 * m, tapped: m, tapped_people: m },
           { from: "frame", shown: 2 * m, shown_people: 2 * m, tapped: 0, tapped_people: 0 }],
@@ -1021,8 +1177,12 @@ function sample() {
         { name: "", geo: "DE", plan: "yearly", from: "menu", at: new Date(Date.now() - 9 * 864e5).toISOString(), premium: false },
       ],
       errors: [
-        { day: iso(1), scope: "session", message: "TypeError: Cannot read property 'pieces' of undefined", stack: "at SessionScreen (SessionScreen.tsx:812) at renderWithHooks", n: 2, devices: 1, versions: ["2"], last: new Date(Date.now() - 864e5).toISOString() },
+        { day: iso(1), scope: "session", message: "TypeError: Cannot read property 'pieces' of undefined", stack: "at SessionScreen (SessionScreen.tsx:812) at renderWithHooks", n: 2, devices: 1, versions: ["2"], platforms: ["android 34"], names: ["Elif"], first: new Date(Date.now() - 864e5 - 6e5).toISOString(), last: new Date(Date.now() - 864e5).toISOString(),
+          before: [{ name: "session_start", props: { minutes: 25 }, at: new Date(Date.now() - 864e5 - 9e4).toISOString() }, { name: "art_picked", props: { art: "lilies" }, at: new Date(Date.now() - 864e5 - 1.2e5).toISOString() }, { name: "app_open", props: {}, at: new Date(Date.now() - 864e5 - 3e5).toISOString() }] },
+        { day: iso(0), scope: "purchases:buy:ilk_teklif", message: "PurchaseNotAllowedError · NOT_ALLOWED | The device or user is not allowed to make the purchase.", stack: null, n: 1, devices: 1, versions: ["3"], platforms: ["android 30"], names: [], last: new Date(Date.now() - 36e5).toISOString(),
+          before: [{ name: "end_offer_cta", props: {}, at: new Date(Date.now() - 36e5 - 4e3).toISOString() }, { name: "end_offer_open", props: {}, at: new Date(Date.now() - 36e5 - 6e4).toISOString() }] },
         { day: iso(3), scope: "global", message: "Network request failed", stack: null, n: 1, devices: 1, versions: ["1"], last: new Date(Date.now() - 3 * 864e5).toISOString() },
+        { day: iso(20), scope: "film.render", message: "Out of memory allocating bitmap", stack: null, n: 3, devices: 2, versions: ["3"], platforms: ["android 29", "android 31"], names: ["Marco"], last: new Date(Date.now() - 20 * 864e5).toISOString(), before: [] },
       ],
     },
   };
