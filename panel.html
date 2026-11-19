@@ -246,7 +246,7 @@ const LOCK = {
   stats: "İstatistikler", menu: "Menüdeki Premium kartı", photo: "Kendi fotoğrafı",
   tutorial: "İlk tur rehberi", mosaic: "Galeriden tabloya", offer: "Özel teklif sayacı",
   end_offer: "Özel teklif ekranı", onboarding: "Tanıtımdaki deneme", winback: "Geri dönüş teklifi",
-  tutframe: "Rehberdeki Premium çerçeve", moment: "Doğru an kartı",
+  tutframe: "Rehberdeki Premium çerçeve", moment: "Doğru an kartı", banner: "Premium kapak (profil)",
 };
 const PLAN = { yearly: "Yıllık", monthly: "Aylık", lifetime: "Ömür boyu", ilk_teklif: "Özel teklif (indirimli ilk yıl)", cikis: "Eski çıkış teklifi", geri_donus: "Geri dönüş" };
 // Satın alma denemesinin sonucu (net/purchases → PurchaseResult)
@@ -691,6 +691,62 @@ window.copySummary = (btn) => {
   const text = JSON.stringify({ tarih: new Date().toISOString().slice(0, 10), hepsi: r.all && r.all[0], haftalar: (r.week || []).slice(0, 4), odak: r.focus, boler: r.block, sure: r.minutes, surum: r.version, ilkSeans: d.activation && d.activation.all, teklif: d.offers && d.offers.all, hataSayisi30: d.ranges && d.ranges.month ? d.ranges.month.errors : undefined });
   navigator.clipboard.writeText(text).then(() => { btn.textContent = "Kopyalandı"; });
 };
+/**
+ * KAYNAK VE HATIRLATMA (15 Kas 2026, SQL 36): "Bizi nereden duydun?"
+ * cevabına göre kaç kişi, ve hatırlatmaya evet / hayır diyenlerin 3. gün
+ * dönme oranı. 3. gün = ilk geldiği günden tam 3 gün sonra açtı mı;
+ * "3 gün içinde" = 1., 2. ya da 3. günden herhangi birinde açtı mı.
+ */
+/**
+ * DENEME YOLCULUĞU (16 Kas 2026, kullanıcı: "kaç kişi deneme başlattı, en
+ * üstten 2. sırada; kimler kaçıncı gününde, kimler iptal etti, kimler ne
+ * zaman dönüştü"). Kaynak: panel_trials (güncelleme 38).
+ */
+function trialsBlock(t) {
+  if (!t) return '<div class="sec"><h3>Deneme</h3></div><div class="card"><p class="empty">Bunun için Supabase → SQL Editor: docs/supabase-guncelleme-38-deneme-yolculugu.sql dosyasını çalıştır.</p></div>';
+  const ST = { active: "Sürüyor", cancelled: "İptal etti", converted: "Dönüştü", ended: "Bitti, ödemedi" };
+  const COL = { active: "#E9B949", cancelled: "#E07A5F", converted: "#5FBF8F", ended: "#8C8C99" };
+  const WHY = { price: "fiyat", time: "zaman yok", fit: "bana göre değil", bug: "hata", other: "başka" };
+  const day = (s) => (s ? new Date(s).toLocaleDateString("tr-TR", { day: "numeric", month: "short" }) : "—");
+  const after = (a, b) => (a && b ? Math.max(1, Math.round((new Date(b) - new Date(a)) / 86400000) + 1) + ". gün" : "");
+  const rows = (t.people || []).map((p) => {
+    const when = p.status === "converted" ? `${day(p.converted)} (${after(p.started, p.converted)})`
+      : p.status === "cancelled" ? `${day(p.cancelled)} (${after(p.started, p.cancelled)})${p.reason ? " · " + esc(WHY[p.reason] || p.reason) : ""}`
+      : p.status === "ended" ? day(p.ended) : "";
+    const d = p.status === "active" ? `${Math.min(7, p.day)}. gün` : "";
+    return `<tr><td class="who">${esc(p.name || "Adsız")} <span class="meta">${esc(p.geo || "")}</span></td><td>${day(p.started)}</td><td><b style="color:${COL[p.status]}">${ST[p.status] || p.status}</b> ${d}</td><td>${when}</td></tr>`;
+  }).join("");
+  const n = t.started || 0;
+  return `
+    <div class="sec"><h3>Deneme</h3></div>
+    <div class="kpis">
+      <div class="card"><h2>Deneme başlatan</h2><div class="big">${n}</div><div class="sub">toplam · son 7 günde ${t.last7 || 0}</div></div>
+      <div class="card"><h2>Sürüyor</h2><div class="big">${t.active || 0}</div><div class="sub">henüz karar yok</div></div>
+      <div class="card"><h2>İptal etti</h2><div class="big">${t.cancelled || 0}</div><div class="sub">${nPct(t.cancelled || 0, n)}</div></div>
+      <div class="card"><h2>Dönüştü</h2><div class="big">${t.converted || 0}</div><div class="sub">ödemeye geçen · ${nPct(t.converted || 0, n)}</div></div>
+      <div class="card"><h2>Bitti, ödemedi</h2><div class="big">${t.ended || 0}</div><div class="sub">${nPct(t.ended || 0, n)}</div></div>
+    </div>
+    <div class="card"><h2>Kim, nerede?</h2>${rows ? `<div class="tscroll"><table class="board"><tr><th>Kişi</th><th>Başladı</th><th>Durum</th><th>Ne zaman</th></tr>${rows}</table></div>` : '<p class="empty">Henüz deneme başlatan yok.</p>'}</div>`;
+}
+function listenBlock(l) {
+  if (!l) return '<div class="sec"><h3>Kaynak ve hatırlatma</h3></div><div class="card"><p class="empty">Bunun için Supabase → SQL Editor: docs/supabase-guncelleme-36-kaynak-hatirlatma.sql dosyasını çalıştır.</p></div>';
+  const SRC = { youtube: "YouTube", instagram: "Instagram", tiktok: "TikTok", play: "Play Store'da arama", friend: "Arkadaş", other: "Başka", skip: "Geçti", "?": "Bilinmiyor" };
+  const rate = (x) => (x && x.e ? `${nPct(x.d3, x.e)}` : "—");
+  const rateW = (x) => (x && x.e ? `${nPct(x.w3, x.e)}` : "—");
+  const total = (l.sources || []).reduce((s, x) => s + (x.n || 0), 0);
+  const rows = (l.sources || []).map((x) => `<tr><td class="who">${esc(SRC[x.key] || x.key)}</td><td>${nPct(x.n, total)}</td><td>${rate(x)}</td><td>${rateW(x)}</td></tr>`).join("");
+  const y = (l.remind && l.remind.yes) || { n: 0, e: 0, d3: 0, w3: 0 };
+  const n = (l.remind && l.remind.no) || { n: 0, e: 0, d3: 0, w3: 0 };
+  const a = l.all || { n: 0, e: 0, d3: 0, w3: 0 };
+  return `
+    <div class="sec"><h3>Kaynak ve hatırlatma</h3></div>
+    <div class="grid" style="margin-top:0">
+      <div class="card"><h2>Hatırlatmaya evet</h2><div class="big">${y.n}</div><div class="sub">3. gün dönen ${rate(y)} · 3 gün içinde ${rateW(y)}</div></div>
+      <div class="card"><h2>Hatırlatmaya hayır</h2><div class="big">${n.n}</div><div class="sub">3. gün dönen ${rate(n)} · 3 gün içinde ${rateW(n)}</div></div>
+      <div class="card"><h2>Herkes (kıyas)</h2><div class="big">${a.n}</div><div class="sub">3. gün dönen ${rate(a)} · 3 gün içinde ${rateW(a)}</div></div>
+    </div>
+    <div class="card"><h2>Bizi nereden duydun?</h2><p class="hint">Kişinin son cevabı. Oranlar yalnız ilk gelişinin üzerinden 3 gün geçenlerden.</p>${rows ? `<div class="tscroll"><table class="board"><tr><th>Cevap</th><th>Kişi</th><th>3. gün döndü</th><th>3 gün içinde</th></tr>${rows}</table></div>` : '<p class="empty">Henüz cevap yok.</p>'}</div>`;
+}
 function retentionBlock(r) {
   if (!r) return '<div class="card"><p class="empty">Bunun için Supabase → SQL Editor: docs/supabase-guncelleme-23-panel-geri-donus.sql dosyasını çalıştır.</p></div>';
   const a = (r.all && r.all[0]) || {};
@@ -966,6 +1022,8 @@ function render() {
       <div class="card"><h2>Zorunlu sürüm</h2><div class="big">${d.min_version ?? "—"}</div><div class="sub">ve üstü açılır</div></div>
     </div>
 
+    ${trialsBlock(d.trials)}
+
     <div class="sec">
       <h3>${RANGE_TITLE[rk]}</h3>
       <div class="sp"></div>
@@ -1055,6 +1113,7 @@ function render() {
     <div class="sec"><h3>Liderlik tabloları</h3></div>
     <div class="card">${boardsCard(d.boards)}</div>
 
+    ${listenBlock(d.listen)}
     ${retentionBlock(d.retention)}
     <details class="more"><summary>Daha fazla: kullanım ayrıntıları</summary>
     <div class="sec"><h3>Kullanım · ${RANGE_TITLE[rk]}</h3></div>
