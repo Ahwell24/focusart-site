@@ -728,6 +728,30 @@ function trialsBlock(t) {
     </div>
     <div class="card"><h2>Kim, nerede?</h2>${rows ? `<div class="tscroll"><table class="board"><tr><th>Kişi</th><th>Başladı</th><th>Durum</th><th>Ne zaman</th></tr>${rows}</table></div>` : '<p class="empty">Henüz deneme başlatan yok.</p>'}</div>`;
 }
+/**
+ * SEANS TÜRÜ (19 Kas 2026, kullanıcı: "kimlerin normal, pomodoro ya da derin odağı
+ * seçtiğini kaydet"). Kaynak: panel_modes (güncelleme 39). Seçili dönem; 30 günden
+ * eskisi tutulmaz ("Tüm zamanlar" seçiliyse 30 gün gösterilir).
+ */
+function modesBlock(m, rk) {
+  if (!m) return '<div class="sec"><h3>Seans türü</h3></div><div class="card"><p class="empty">Bunun için Supabase → SQL Editor: docs/supabase-guncelleme-39-seans-turu.sql dosyasını çalıştır.</p></div>';
+  const k = rk === "all" ? "month" : rk;
+  const x = (m.periods || {})[k] || {};
+  const tot = x.total || 0;
+  const MODE = { classic: "Normal", pomodoro: "Pomodoro", open: "Kronometre" };
+  const card = (title, n, p) => `<div class="card"><h2>${title}</h2><div class="big">${n || 0}</div><div class="sub">${nPct(n || 0, tot)} · ${p || 0} kişi</div></div>`;
+  const when = (iso) => new Date(iso).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const rows = (m.recent || []).slice(0, 40).map((r) => `<tr><td class="who">${esc(r.name || "Adsız")} <span class="meta">${esc(r.geo || "")}</span></td><td>${esc(MODE[r.mode] || r.mode)}${r.deep ? ' <b style="color:#9B82C9">· Derin Odak</b>' : ""}</td><td>${r.mode === "open" ? "—" : (r.minutes || 0) + " dk"}</td><td>${esc(when(r.at))}</td></tr>`).join("");
+  return `
+    <div class="sec"><h3>Seans türü</h3></div>
+    <div class="kpis">
+      ${card("Normal", x.classic, x.people_classic)}
+      ${card("Pomodoro", x.pomodoro, x.people_pomodoro)}
+      ${card("Derin Odak", x.deep, x.people_deep)}
+      ${card("Kronometre", x.open, x.people_open)}
+    </div>
+    <div class="card"><h2>Kim, hangi türle başladı?</h2><p class="hint">Son seanslar, en yeni üstte. Rehber seansları sayılmaz. Derin Odak bu sürümden itibaren kaydediliyor.</p>${rows ? `<div class="tscroll"><table class="board"><tr><th>Kişi</th><th>Tür</th><th>Süre</th><th>Ne zaman</th></tr>${rows}</table></div>` : '<p class="empty">Bu dönemde seans yok.</p>'}</div>`;
+}
 function listenBlock(l) {
   if (!l) return '<div class="sec"><h3>Kaynak ve hatırlatma</h3></div><div class="card"><p class="empty">Bunun için Supabase → SQL Editor: docs/supabase-guncelleme-36-kaynak-hatirlatma.sql dosyasını çalıştır.</p></div>';
   const SRC = { youtube: "YouTube", instagram: "Instagram", tiktok: "TikTok", play: "Play Store'da arama", friend: "Arkadaş", other: "Başka", skip: "Geçti", "?": "Bilinmiyor" };
@@ -1023,6 +1047,7 @@ function render() {
     </div>
 
     ${trialsBlock(d.trials)}
+    ${modesBlock(d.modes, rk)}
 
     <div class="sec">
       <h3>${RANGE_TITLE[rk]}</h3>
