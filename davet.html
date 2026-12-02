@@ -52,9 +52,12 @@
     var ok = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     var raw = (new URLSearchParams(location.search).get("k") || "").toUpperCase();
     var code = raw.split("").filter(function (x) { return ok.indexOf(x) >= 0; }).join("").slice(0, 6);
+    // Tek dokunuş anahtarı: uygulama bununla kod yazdırmadan arkadaşlığı kurar
+    var tok = new URLSearchParams(location.search).get("t") || "";
+    if (!/^[A-Za-z0-9]{12}$/.test(tok)) tok = "";
     if (code.length === 6) {
       document.getElementById("c").textContent = code.slice(0, 3) + " " + code.slice(3);
-      document.getElementById("open").href = "focusart://friend/" + code;
+      document.getElementById("open").href = "focusart://friend/" + code + (tok ? "/" + tok : "");
     } else {
       document.getElementById("box").style.display = "none";
     }
