@@ -250,6 +250,11 @@
   .enter .card, .enter .todo, .enter .sec { animation: rise-in .7s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 35ms); }
   @keyframes rise-in { from { opacity: 0; transform: translateY(14px) scale(.985); filter: blur(4px); } }
   .still .bar i, .still .cols div { animation: none; }
+  /* Kapalı bölümün içi açılınca beklemeden gelsin: kartlar tek tek değil, bölüm bir kerede belirir */
+  .fold-body .card, .fold-body .sec { animation: none !important; }
+  .coh { grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); }
+  .coh .row { grid-template-columns: 92px 1fr 64px; margin: 10px 0; }
+  .coh .num { line-height: 1.15; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }
@@ -857,6 +862,38 @@ function socialBlock(s, rk, err) {
     </div>`;
 }
 
+/* ═════════════ KALICILIK, İLK 100 HARİÇ (11 Ara 2026) ═════════════
+ * Kullanıcı: "ilk 100 kişi hariç yeni gelenler, bu ay, bu hafta; ertesi gün devam edenler,
+ * 3. gün girenler, 7. gün girenler". Kaynak: panel_cohort (docs/supabase-guncelleme-51-…).
+ * Gün N = ilk açtığı günden TAM N gün sonra açtı. Payda: o güne ulaşmış olanlar. */
+const NEED51 = "Bunun için Supabase → SQL Editor: docs/supabase-guncelleme-51-panel-ilk100-haric-kalicilik.sql dosyasını çalıştır.";
+function cohortBlock(c, err) {
+  if (!c) return err ? "" : `<div class="sec"><h3>Kalıcılık · ilk 100 hariç</h3></div><div class="card"><p class="empty">${NEED51}</p></div>`;
+  const cell = (n, e) => (e > 0 ? `${pct(n, e)}<br><small>${n}/${e}</small>` : '<small>henüz<br>erken</small>');
+  const box = (title, x) => {
+    x = x || { n: 0 };
+    const rows = [["Ertesi gün açtı", x.d1, x.d1e], ["3. gün açtı", x.d3, x.d3e], ["7. gün açtı", x.d7, x.d7e]];
+    return `<div class="card"><h2>${title}</h2><div class="big">${x.n || 0}</div><div class="sub">yeni gelen</div>
+      ${x.n ? `<div style="margin-top:12px">${rows.map(([l, n, e]) => `
+        <div class="row" title="${l}: o güne ulaşan ${e || 0} kişiden ${n || 0}"><div class="lab">${l}</div>
+        <div class="bar"><i style="width:${e ? ((n || 0) / e) * 100 : 0}%"></i></div><div class="num">${cell(n || 0, e || 0)}</div></div>`).join("")}</div>` : ""}</div>`;
+  };
+  const wk = (c.weeks || []).filter((w) => w.n > 0);
+  const p = (n, e) => (e > 0 ? `${pct(n, e)} <small>${n}/${e}</small>` : "—");
+  const wrows = wk.map((w) => `<tr><td>${esc(new Date(w.key + "T12:00:00").toLocaleDateString("tr-TR", { day: "numeric", month: "short" }))} haftası</td><td>${w.n}</td><td>${p(w.d1, w.d1e)}</td><td>${p(w.d3, w.d3e)}</td><td>${p(w.d7, w.d7e)}</td></tr>`).join("");
+  const cut = c.cut ? new Date(c.cut + "T12:00:00").toLocaleDateString("tr-TR", { day: "numeric", month: "long" }) : null;
+  return `
+    <div class="sec"><h3>Kalıcılık · ilk 100 hariç</h3></div>
+    <div class="grid coh" style="margin-top:0">
+      ${box("Bu hafta gelenler", c.week)}
+      ${box("Bu ay gelenler", c.month)}
+      ${box("İlk 100 hariç hepsi", c.all)}
+    </div>
+    ${wrows ? `<div class="card" style="margin-top:14px"><h2>Hafta hafta</h2><p class="hint">Geldikleri haftaya göre, son 10 hafta. 20 kişiden az haftada oran şansa bağlı olabilir.</p>
+      <div class="tscroll"><table><tr><th>Geldiği hafta</th><th>Kişi</th><th>Ertesi gün</th><th>3. gün</th><th>7. gün</th></tr>${wrows}</table></div></div>` : ""}
+    <p class="note">${cut ? `İlk 100 kişi ${esc(cut)} tarihine kadar gelenler; hesaba katılmadı. ` : `Henüz 100 kişi yok, herkes "ilk 100" sayılıyor. `}Gün N: ilk açtığı günden tam N gün sonra uygulamayı açtı. Her oran o güne ulaşmış kişiler arasında; bugün gelenin 3. günü henüz gelmediği için o orana girmez.</p>`;
+}
+
 const BOARDS = [["week", "Bu hafta"], ["all", "Tüm zamanlar"], ["stack", "PuzzleStack"]];
 const boardTab = () => (BOARDS.some(([k]) => k === store.get("board")) ? store.get("board") : "week");
 
@@ -1328,6 +1365,7 @@ function render(animate = true) {
     </div>
 
     ${socialBlock(d.social, rk, d.social_err)}
+    ${cohortBlock(d.cohort, d.cohort_err)}
 
     <!-- Ekranda gizli, sayfa metninde duruyor (14 Kas 2026, kullanıcı: "gerek yok, kalsınlar ama
          gözükmesinler, yapay zekâ okurken görsün"). Grafiklerin sayıları da düz metin olarak altta. -->
@@ -1427,7 +1465,7 @@ function render(animate = true) {
 const SQL_WHY = {
   "12": "Hata metinleri", "17": "Satış ve ilgi kartları", "19": "Liderlik tabloları", "20": "İlk gerçek seans", "23": "Geri dönüş",
   "35": "30 gün ve tüm zamanlar sekmeleri", "36": "Kaynak ve hatırlatma", "38": "Deneme yolculuğu", "39": "Seans türü",
-  "40": "Puan verenler ve seri sıralaması", "41": "Ülke ve dil", "49": "Arkadaşa hediye", "50": "Arkadaşlık ve hediye sayıları",
+  "40": "Puan verenler ve seri sıralaması", "51": "İlk 100 hariç kalıcılık", "41": "Ülke ve dil", "49": "Arkadaşa hediye", "50": "Arkadaşlık ve hediye sayıları",
 };
 const prevNums = {};
 function afterRender(animate, r, rk) {
@@ -1463,6 +1501,7 @@ function afterRender(animate, r, rk) {
   // Yapılacaklar kutusu
   const items = [...need].sort((a, b) => Number(a[1]) - Number(b[1])).map(([f, n]) =>
     `<li>${esc(SQL_WHY[n] || "Panel bölümü")} için Supabase → SQL Editor'de çalıştır: <code>docs/${esc(f)}</code><button class="copy" data-copy="docs/${esc(f)}">Kopyala</button></li>`);
+  if (state.data.cohort_err) items.push(`<li>Kalıcılık bölümü sunucuda hata verdi: <code>${esc(state.data.cohort_err)}</code> · bu yazıyı bana gönder.</li>`);
   if (state.data.social_err) items.push(`<li>Arkadaşlık bölümü sunucuda hata verdi: <code>${esc(state.data.social_err)}</code> · bu yazıyı bana gönder.</li>`);
   if ((r.errors || 0) > 0 && !state.errOpen) items.unshift(`<li><span class="bad" id="todoErr">${RANGE_TITLE[rk]} ${r.errors} hata var (${r.error_devices || 0} cihazda)</span> · dokun, ayrıntı açılsın.</li>`);
   if (items.length) {
@@ -1623,6 +1662,17 @@ function sample() {
         { name: "Elif", geo: "TR", plan: "ilk_teklif", from: "end_offer", at: new Date(Date.now() - 2 * 36e5).toISOString(), trial: false, mins: 192 },
         { name: "Marco", geo: "ES", plan: "yearly", at: new Date(Date.now() - 26 * 36e5).toISOString(), trial: true, mins: 41 },
         { name: "", geo: "DE", plan: "monthly", at: new Date(Date.now() - 3 * 864e5).toISOString(), trial: false, mins: null },
+      ],
+    },
+    cohort: {
+      cut: iso(58), excluded: 100,
+      week: { n: 14, d1: 5, d1e: 11, d3: 2, d3e: 6, d7: 0, d7e: 0 },
+      month: { n: 46, d1: 15, d1e: 43, d3: 8, d3e: 38, d7: 4, d7e: 25 },
+      all: { n: 212, d1: 61, d1e: 209, d3: 34, d3e: 204, d7: 21, d7e: 190 },
+      weeks: [
+        { key: iso(3), n: 14, d1: 5, d1e: 11, d3: 2, d3e: 6, d7: 0, d7e: 0 },
+        { key: iso(10), n: 19, d1: 6, d1e: 19, d3: 3, d3e: 19, d7: 2, d7e: 12 },
+        { key: iso(17), n: 23, d1: 7, d1e: 23, d3: 4, d3e: 23, d7: 3, d7e: 23 },
       ],
     },
     social: Object.assign(Object.fromEntries([["today", 1], ["yesterday", 1], ["week", 3], ["month", 7], ["all", 12]].map(([k, m]) => [k, {
