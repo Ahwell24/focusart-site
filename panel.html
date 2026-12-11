@@ -199,6 +199,7 @@
   .seg { position: relative; background: rgba(255,255,255,0.05); border: 1px solid var(--edge); border-radius: 14px; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
   .seg button { position: relative; z-index: 1; background: transparent !important; border: 0; transition: color .35s var(--ease); }
   .seg button[aria-pressed="true"] { color: #1d1206; }
+  .seg:not(.has-pill) button[aria-pressed="true"] { background: linear-gradient(135deg, #ffd08a, #f0a43b) !important; box-shadow: 0 4px 18px rgba(240,164,59,.3); }
   .seg .pill { position: absolute; z-index: 0; top: 3px; bottom: 3px; left: 0; width: 0; border-radius: 10px; background: linear-gradient(135deg, #ffd08a, #f0a43b); box-shadow: 0 4px 18px rgba(240,164,59,.35); transition: left .45s var(--ease), width .45s var(--ease); }
 
   .bar { background: var(--track); }
@@ -216,6 +217,26 @@
   details.more > summary { list-style: none; } details.more > summary::-webkit-details-marker { display: none; }
   details.more > summary::before { content: "›"; display: inline-block; margin-right: 8px; transition: transform .35s var(--ease); }
   details.more[open] > summary::before { transform: rotate(90deg); }
+
+  /* Kapalı bölüm satırları */
+  details.fold { margin-top: 10px; border-radius: 18px; border: 1px solid var(--edge); background: linear-gradient(160deg, rgba(255,255,255,0.06), rgba(255,255,255,0.015) 50%), var(--glass); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); transition: border-color .35s var(--ease), background-color .35s; }
+  details.fold:first-of-type { margin-top: 30px; }
+  details.fold > summary { display: flex; align-items: center; gap: 10px; padding: 16px 18px; cursor: pointer; list-style: none; font-weight: 600; font-size: 15.5px; color: var(--text); }
+  details.fold > summary::-webkit-details-marker { display: none; }
+  details.fold > summary::before { content: none !important; }
+  details.fold > summary small { margin-left: auto; color: var(--dim); font-weight: 500; font-size: 12.5px; }
+  details.fold > summary .chev { margin-left: auto; color: var(--dim); font-size: 20px; line-height: 1; transition: transform .4s var(--ease); }
+  details.fold > summary small + .chev { margin-left: 4px; }
+  details.fold[open] > summary .chev { transform: rotate(90deg); color: var(--accent); }
+  details.fold:hover { border-color: var(--edge-hi); }
+  details.fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 18px; }
+  .fold-body { padding: 0 12px 12px; }
+  details.fold[open] > .fold-body { animation: rise-in .45s var(--ease) backwards; }
+  .fold-body > .card, .fold-body > .grid, .fold-body > .kpis { margin-top: 10px; }
+  .fold-body > :first-child { margin-top: 0; }
+  details.more.fold > summary { color: var(--text); }
+  details.more.fold > .sec, details.more.fold > .grid { padding: 0 12px; }
+  details.more.fold > .grid { padding-bottom: 12px; }
 
   /* Yapılacaklar: boş kalan kartların yerine "ne gerekiyor" tek yerde */
   .todo { margin-top: 14px; padding: 16px 18px; border-color: rgba(240,176,79,.28); background: linear-gradient(160deg, rgba(240,176,79,0.12), rgba(240,176,79,0.02) 55%), var(--glass); }
@@ -773,7 +794,8 @@ function streaksCard(list) {
  * Kaynak: panel_social (docs/supabase-guncelleme-50-panel-arkadaslik.sql). */
 const NEED50 = "Bunun için Supabase → SQL Editor: docs/supabase-guncelleme-50-panel-arkadaslik.sql dosyasını çalıştır.";
 const NEED49 = "Hediye sayıları için Supabase → SQL Editor: docs/supabase-guncelleme-49-arkadasa-hediye.sql dosyasını çalıştır.";
-function socialBlock(s, rk) {
+function socialBlock(s, rk, err) {
+  if (!s && err) return "";
   if (!s) return `<div class="sec"><h3>Arkadaşlık ve hediye</h3></div><div class="card"><p class="empty">${NEED50}</p></div>`;
   const t = s.total || {};
   const r = s[rk] || {};
@@ -1219,6 +1241,7 @@ function render(animate = true) {
     ["Satın alan", pw.bought || 0, `${pw.bought || 0} <small>${pct(pw.bought || 0, opened)}</small>`, `Yıllık ${pw.bought_yearly || 0} · Aylık ${pw.bought_monthly || 0}${pw.bought_offer !== undefined ? ` · Özel teklif ${pw.bought_offer}` : ""}`],
   ];
 
+  const keepY = window.scrollY;
   $("#app").innerHTML = `
     <header>
       <h1>Focus<em>Art</em> panel</h1>
@@ -1302,13 +1325,9 @@ function render(animate = true) {
         <div class="axis">${daily.map((x, i) => `<span>${!wide || i % 5 === 4 || i === daily.length - 1 ? esc(dayLabel(x.day)) : ""}</span>`).join("")}</div>
       </div>
 
-      <div class="card wide">
-        <h2>Satın alanlar</h2><p class="hint">Bütün zamanlar, en yeni üstte. Hangi plan, hangi kilitten geldi.</p>
-        ${buyersCard(d.extra)}
-      </div>
     </div>
 
-    ${socialBlock(d.social, rk)}
+    ${socialBlock(d.social, rk, d.social_err)}
 
     <!-- Ekranda gizli, sayfa metninde duruyor (14 Kas 2026, kullanıcı: "gerek yok, kalsınlar ama
          gözükmesinler, yapay zekâ okurken görsün"). Grafiklerin sayıları da düz metin olarak altta. -->
@@ -1323,6 +1342,11 @@ function render(animate = true) {
     ${chartText(d.retention)}
     </section>
 
+    <div class="sec"><h3>Satın alanlar</h3></div>
+    <div class="card">
+      <h2>Satın alanlar</h2><p class="hint">Bütün zamanlar, en yeni üstte. Hangi plan, hangi kilitten geldi.</p>
+      ${buyersCard(d.extra)}
+    </div>
     ${offersBlock(d.offers, rk)}
 
     <div class="sec"><h3>İlk gerçek seans</h3></div>
@@ -1379,14 +1403,15 @@ function render(animate = true) {
   const prevPill = state.pill;
   afterRender(animate, r, rk);
   slidePill(prevPill);
+  if (!animate) window.scrollTo(0, keepY);
   document.querySelectorAll("[data-range]").forEach((b) => {
-    b.onclick = () => { store.set("range", b.dataset.range); render(); };
+    b.onclick = () => { store.set("range", b.dataset.range); render(false); };
   });
   document.querySelectorAll("[data-board]").forEach((b) => {
-    b.onclick = () => { store.set("board", b.dataset.board); render(); };
+    b.onclick = () => { store.set("board", b.dataset.board); render(false); };
   });
-  if ($("#boardCountry")) $("#boardCountry").onchange = (e) => { store.set("boardCountry", e.target.value); render(); };
-  $("#errs").onclick = () => { state.errOpen = !state.errOpen; render(); };
+  if ($("#boardCountry")) $("#boardCountry").onchange = (e) => { store.set("boardCountry", e.target.value); render(false); };
+  $("#errs").onclick = () => { state.errOpen = !state.errOpen; render(false); };
   if (demo) $("#back").onclick = () => load();
   else {
     $("#refresh").onclick = () => load();
@@ -1433,16 +1458,19 @@ function afterRender(animate, r, rk) {
     if (!nx || nx.matches(".sec, section.ai-only, details.more")) el.remove();
   });
 
+  foldSections();
+
   // Yapılacaklar kutusu
   const items = [...need].sort((a, b) => Number(a[1]) - Number(b[1])).map(([f, n]) =>
     `<li>${esc(SQL_WHY[n] || "Panel bölümü")} için Supabase → SQL Editor'de çalıştır: <code>docs/${esc(f)}</code><button class="copy" data-copy="docs/${esc(f)}">Kopyala</button></li>`);
+  if (state.data.social_err) items.push(`<li>Arkadaşlık bölümü sunucuda hata verdi: <code>${esc(state.data.social_err)}</code> · bu yazıyı bana gönder.</li>`);
   if ((r.errors || 0) > 0 && !state.errOpen) items.unshift(`<li><span class="bad" id="todoErr">${RANGE_TITLE[rk]} ${r.errors} hata var (${r.error_devices || 0} cihazda)</span> · dokun, ayrıntı açılsın.</li>`);
   if (items.length) {
     app.querySelector("header").insertAdjacentHTML("afterend", `<div class="todo"><h2>Yapılacaklar</h2><ol>${items.join("")}</ol></div>`);
     app.querySelectorAll("[data-copy]").forEach((b) => {
       b.onclick = () => { navigator.clipboard?.writeText(b.dataset.copy).then(() => { b.textContent = "Kopyalandı"; }, () => {}); };
     });
-    if ($("#todoErr")) $("#todoErr").onclick = () => { state.errOpen = true; render(); };
+    if ($("#todoErr")) $("#todoErr").onclick = () => { state.errOpen = true; render(false); };
   }
 
   // Sırayla beliriş (sessiz yenilemede yok)
@@ -1472,6 +1500,38 @@ function afterRender(animate, r, rk) {
   });
 }
 
+/* Liste düzeni (11 Ara 2026, kullanıcı: "liderlik tablosu falan kapalı olsun, açınca tüm liste
+ * gelsin; arkadaşlık da listeli olsun"). "Şu an" ve dönem başlığı dışındaki her bölüm kapalı bir
+ * satır olur; dokununca açılır, açık bırakılan bölüm hatırlanır. Açıp kapamak sayfayı yeniden çizmez. */
+function foldSections() {
+  const app = $("#app");
+  [...app.children].filter((el) => el.matches(".sec") && !el.querySelector(".seg")).forEach((sec) => {
+    const title = sec.querySelector("h3")?.textContent || "";
+    if (title === "Şu an") return;
+    const key = "open:" + title.split(" · ")[0];
+    const body = [];
+    for (let n = sec.nextElementSibling; n && !n.matches(".sec, section.ai-only, details"); n = n.nextElementSibling) body.push(n);
+    if (!body.length) return;
+    const count = body.reduce((a, el) => a + el.querySelectorAll("table tr").length - el.querySelectorAll("table").length, 0);
+    const det = document.createElement("details");
+    det.className = "fold";
+    det.open = store.get(key) === "1";
+    det.innerHTML = `<summary><span>${esc(title)}</span>${count > 0 ? `<small>${count} satır</small>` : ""}<b class="chev">›</b></summary><div class="fold-body"></div>`;
+    sec.replaceWith(det);
+    const box = det.querySelector(".fold-body");
+    body.forEach((el) => box.appendChild(el));
+    det.addEventListener("toggle", () => store.set(key, det.open ? "1" : ""));
+  });
+  app.querySelectorAll(":scope > details.more").forEach((more) => {
+    const key = "open:" + (more.querySelector("summary")?.textContent || "more");
+    more.classList.add("fold");
+    const sm = more.querySelector("summary");
+    if (sm && !sm.querySelector(".chev")) sm.insertAdjacentHTML("beforeend", '<b class="chev">›</b>');
+    more.open = store.get(key) === "1";
+    more.addEventListener("toggle", () => store.set(key, more.open ? "1" : ""));
+  });
+}
+
 /** Dönem düğmelerinin altındaki parlak hap eski yerinden yenisine kayar */
 function slidePill(prev) {
   const seg = document.querySelector(".seg");
@@ -1480,6 +1540,7 @@ function slidePill(prev) {
   const pill = document.createElement("i");
   pill.className = "pill";
   seg.prepend(pill);
+  seg.classList.add("has-pill");
   const to = { left: on.offsetLeft, width: on.offsetWidth };
   if (prev) {
     pill.style.transition = "none";
