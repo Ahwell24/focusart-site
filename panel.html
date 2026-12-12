@@ -132,6 +132,13 @@
   .fun .drop b { color: var(--coral); font-weight: 600; }
   .fun .drop.big b { color: #ff7a6b; }
   @media (max-width: 520px) { .fun .st { grid-template-columns: 112px 1fr 76px; } .fun .drop { margin-left: 122px; } }
+  table.onb td { vertical-align: middle; }
+  table.onb td small { color: var(--dim); }
+  table.onb .mbar { display: inline-block; width: 70px; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.07); margin-right: 8px; vertical-align: middle; overflow: hidden; }
+  table.onb .mbar i { display: block; height: 100%; background: var(--accent); }
+  table.onb .lost { color: var(--coral); }
+  table.onb tr.worst td { background: rgba(255,122,107,0.10); }
+  table.onb tr.worst .lost { color: #ff7a6b; }
   .callout { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: rgba(232,163,61,0.08); font-size: 13px; }
   .callout b { color: var(--accent); }
   .copybtn { float: right; font: inherit; font-size: 12px; background: transparent; color: var(--accent); border: 1px solid currentColor; border-radius: 8px; padding: 3px 10px; cursor: pointer; }
@@ -333,7 +340,7 @@ const NEED35 = "Bu dönem için Supabase → SQL Editor: docs/supabase-guncellem
 // 10'dan başlar; eski beş sahne 0-4 (ad sahnesi 9 Eki 2026'da sona alındı).
 const STEP_NEW = [[10, "Dil"], [11, "İlk parça"], [12, "Ne için"], [13, "Engel"], [14, "Süre"], [15, "Ad"], [16, "Hazır"]];
 // Yolculuk tanıtımı (src/onboarding/v3, 7 Kas 2026): kimlikler 30-39
-const STEP_V3 = [[31, "Kanca"], [33, "Engel"], [34, "Süre"], [45, "Kimlik"], [42, "İlk eser"], [43, "Eseri asma"], [36, "Hedef"], [44, "Plan"], [38, "Deneme teklifi"], [41, "Hatırlatma"]];
+const STEP_V3 = [[30, "Hoş geldin"], [31, "Kanca"], [33, "Engel"], [34, "Süre"], [45, "Ad ve ülke"], [42, "İlk eser"], [43, "Eseri asma"], [36, "Hedef"], [46, "Plan"], [38, "Deneme teklifi"], [41, "Hatırlatma"], [47, "Puan"], [48, "Ana ekrana geçti"]];
 const STEP_OLD = [[0, "Hoş geldin"], [2, "Parçalar"], [3, "Telefon"], [1, "Ad ve ülke"], [4, "Müze"]];
 const OUTCOME = {
   completed: "Tablo bitti",
@@ -509,7 +516,13 @@ function scopeName(s) {
 /** Sade dille: bu ne, kimin sorunu. [başlık, açıklama, kimin: "biz" | "cihaz" | "?"] */
 function explainError(e) {
   const m = `${e.scope} ${e.message}`;
+  // iPhone hatası Apple'dan gelir: "Google Play" diye etiketlenmesin (12 Ara 2026)
+  const ios = (e.platforms || [e.platform]).some((p) => /^ios/i.test(String(p || "")));
   const rules = [
+    ...(ios ? [
+      [/NOT_ALLOWED|NotAllowed|BILLING_UNAVAILABLE/i, "iPhone'da satın alma kapalı", "Ekran Süresi ya da aile kısıtlaması App Store satın alımını engelliyor. Bizim kodumuz değil; uygulama kişiye “Ayarlar › Ekran Süresi'nden izin ver” der.", "cihaz"],
+      [/STORE_PROBLEM|SERVICE_UNAVAILABLE|SERVICE_TIMEOUT/i, "App Store isteği tamamlayamadı", "Apple tarafı ödemeyi almadı, ücret çekilmedi. Çoğu zaman anlık aksaklık (yeniden deneyince geçer). Kişi Rusya'daysa neden kesin: Apple Nisan 2026'dan beri Rusya hesaplarında yalnız bakiyeyle ödeme alıyor. Uygulama iki durumu da kişiye anlatır.", "cihaz"],
+    ] : []),
     [/NOT_ALLOWED|NotAllowed|BILLING_UNAVAILABLE/i, "Cihazda Google Play ödemesi kapalı", "Play Store'a giriş yapılmamış, Play Store eski ya da cihaz/ülke desteklemiyor. Bizim kodumuz değil; uygulama kişiye “Play Store'a giriş yap, güncelle” der.", "cihaz"],
     [/PRODUCT_NOT_AVAILABLE|ITEM_UNAVAILABLE|PRODUCT_ALREADY/i, "Ürün ya da teklif mağazada bulunamadı", "Play Console'daki ürün/teklif kimliği ile RevenueCat eşleşmiyor ya da teklif bu kişiye açık değil (ör. daha önce abone olmuş). Play Console → Abonelikler → teklifi kontrol et.", "biz"],
     [/CONFIGURATION|INVALID_CREDENTIALS|UNEXPECTED_BACKEND/i, "RevenueCat / mağaza ayarı", "Anahtar ya da ürün ayarı yanlış. RevenueCat panelinde ürün ve offering'leri kontrol et.", "biz"],
@@ -894,6 +907,100 @@ function cohortBlock(c, err) {
     <p class="note">${cut ? `İlk 100 kişi ${esc(cut)} tarihine kadar gelenler; hesaba katılmadı. ` : `Henüz 100 kişi yok, herkes "ilk 100" sayılıyor. `}Gün N: ilk açtığı günden tam N gün sonra uygulamayı açtı. Her oran o güne ulaşmış kişiler arasında; bugün gelenin 3. günü henüz gelmediği için o orana girmez.</p>`;
 }
 
+/* ═════════════ TANITIM EKRAN EKRAN (12 Ara 2026) ═════════════
+ * Kullanıcı: "onboardingde ayrılan, giren, tıklayan, duran kısmı daha ayrıntılı ve doğru;
+ * her ekran olsun, süre seçimi olsun, kaç kişi nerede ayrıldı, devam etmedi".
+ * Kaynak: panel_onboarding (docs/supabase-guncelleme-55-…). Kişi: dönemde ilk kez açan,
+ * şu anki tanıtımı gören cihaz. Gelen = o ekrana ulaşan; Ayrıldı = en son orada kaldı. */
+const ONB_SCREENS = {
+  30: ["Hoş geldin", "Dil seçimi, ilk açılış"], 31: ["Kanca", "Parçayı tabloya koyma"], 33: ["Engel", "Seni ne bölüyor? (çoklu seçim)"],
+  34: ["Süre", "Kaç dakika odaklanacak"], 45: ["Ad ve ülke", "Müzedeki plakaya yazılan ad"], 42: ["İlk eser", "30 sn'lik ilk tablo"],
+  43: ["Eseri asma", "Vernik, çerçeve, müze"], 36: ["Hedef", "7 / 14 / 28 gün sözü"], 46: ["Plan hazırlanıyor", "Yapboz birleşir"],
+  38: ["Deneme teklifi", "Kişisel ödeme ekranı (Premium olan atlar)"], 41: ["Hatırlatma", "Bildirim saati"], 47: ["Puan", "Maskotlu puan ekranı"],
+  48: ["Ana ekrana geçti", "Tanıtımı tamamen bitirdi"],
+};
+const ONB_BLOCK = { phone: "Telefon ve bildirimler", social: "Sosyal medya", mind: "Kafamdaki düşünceler", noise: "Etraftaki gürültü", start: "Başlayamamak", tired: "Yorgunluk" };
+const ONB_SOUND = { rainpiano: "Yağmur + piyano", rain: "Yağmur", cafe: "Kafe", off: "Sessiz" };
+const NEED55 = "Bunun için Supabase → SQL Editor: docs/supabase-guncelleme-55-panel-tanitim-ekranlari.sql dosyasını çalıştır.";
+const secTxt = (s) => (s == null ? "—" : s >= 90 ? `${Math.round(s / 60)} dk` : `${s} sn`);
+function onbBlock(o, rk, err) {
+  const head = `<div class="sec"><h3>Tanıtım ekran ekran · ${RANGE_TITLE[rk]}</h3></div>`;
+  if (!o) return err ? `${head}<div class="card"><p class="empty">Sunucu hata verdi: <code>${esc(err)}</code></p></div>` : `${head}<div class="card"><p class="empty">${NEED55}</p></div>`;
+  const r = (o.ranges || {})[rk];
+  if (!r || !r.n) return `${head}<div class="card"><p class="empty">Bu dönemde tanıtımı açan yeni kişi yok.</p></div>`;
+  const sc = r.screens || [];
+  const top = Math.max(1, r.n);
+  // en çok kişinin ayrıldığı ekran (Bitti satırı hariç)
+  let worst = -1;
+  sc.forEach((x, i) => { if (x.step !== 48 && x.left > 0 && (worst < 0 || x.left > sc[worst].left)) worst = i; });
+  const rows = sc.map((x, i) => {
+    const [name, tip] = ONB_SCREENS[x.step] || [`Adım ${x.step}`, ""];
+    const next = sc[i + 1];
+    const went = next ? next.reached : null;
+    const isEnd = x.step === 48;
+    return `<tr class="${i === worst ? "worst" : ""}" title="${esc(tip)}">
+      <td class="who">${esc(name)}<br><small>${esc(tip)}</small></td>
+      <td><div class="mbar"><i style="width:${(x.reached / top) * 100}%"></i></div><b>${x.reached}</b> <small>${pct(x.reached, top)}</small></td>
+      <td>${isEnd ? "—" : `${went} <small>${pct(went, x.reached)}</small>`}</td>
+      <td>${isEnd ? "—" : x.left ? `<b class="lost">${x.left}</b> <small>${pct(x.left, x.reached)}</small>` : '<small>0</small>'}${x.inside ? `<br><small>${x.inside} hâlâ burada</small>` : ""}</td>
+      <td>${isEnd ? "—" : `${secTxt(x.sec)}${x.sec_n ? ` <small>${x.sec_n} kişi</small>` : ""}`}</td></tr>`;
+  }).join("");
+  const a = r.answers || {};
+  const end = sc.find((x) => x.step === 48) || { reached: 0 };
+  const wName = worst >= 0 ? (ONB_SCREENS[sc[worst].step] || ["?"])[0] : null;
+  // Süre seçimi: kaç kişi hangi süreyi seçti, kaçı ödeme ekranına geldi, kaçı bitirdi
+  const mins = (a.minutes || []).slice().sort((p, q) => q.n - p.n);
+  const mTot = mins.reduce((s, x) => s + x.n, 0);
+  const minRows = mins.map((x) => `<tr><td class="who">${esc(x.m)} dk</td><td><b>${x.n}</b> <small>${pct(x.n, mTot)}</small></td><td>${x.paywall} <small>${pct(x.paywall, x.n)}</small></td><td>${x.done} <small>${pct(x.done, x.n)}</small></td></tr>`).join("");
+  const obj = (m, names) => Object.entries(m || {}).sort((p, q) => q[1] - p[1]).map(([k, n]) => [names[k] || k, n]);
+  const lenNames = { 7: "7 gün", 14: "14 gün", 28: "28 gün" };
+  const off = a.offer || {}, rem = a.remind || {};
+  const offerSeen = (sc.find((x) => x.step === 38) || {}).reached || 0;
+  const remSeen = (sc.find((x) => x.step === 41) || {}).reached || 0;
+  const rateSeen = (sc.find((x) => x.step === 47) || {}).reached || 0;
+  const of = (n, b) => `${n} <small>${pct(n, b)}</small>`;
+  return `${head}
+    <div class="kpis">
+      <div class="card"><h2>Tanıtımı açan</h2><div class="big">${r.n}</div><div class="sub">yeni kişi${r.inside ? ` · ${r.inside} şu an içinde` : ""}</div></div>
+      <div class="card"><h2>Sonuna kadar giden</h2><div class="big">${end.reached}</div><div class="sub">${pct(end.reached, r.n)} · ana ekrana geçti</div></div>
+      <div class="card"><h2>Yarıda bırakan</h2><div class="big bad">${r.n - end.reached - (r.inside || 0)}</div><div class="sub">${pct(r.n - end.reached - (r.inside || 0), r.n)} devam etmedi</div></div>
+      <div class="card"><h2>En çok kaybedilen</h2><div class="big" style="font-size:22px">${wName ? esc(wName) : "—"}</div><div class="sub">${worst >= 0 ? `${sc[worst].left} kişi burada ayrıldı` : "kayıp yok"}</div></div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h2>Her ekran</h2>
+      <p class="hint">Gelen: o ekranı gören. Devam etti: bir sonraki ekrana geçen (tıklayan). Burada ayrıldı: en son bu ekranı görüp devam etmeyen. Kaldığı süre: ekranda geçen ortanca süre. Kırmızı satır = en çok kişinin ayrıldığı ekran.</p>
+      <div class="tscroll"><table class="onb"><tr><th>Ekran</th><th>Gelen</th><th>Devam etti</th><th>Burada ayrıldı</th><th>Kaldığı süre</th></tr>${rows}</table></div>
+    </div>
+    <div class="grid" style="margin-top:14px">
+      <div class="card">
+        <h2>Süre seçimi</h2><p class="hint">Süre ekranında seçilen dakika. Ödeme ekranına gelen ve tanıtımı bitiren oranı o süreyi seçenler içinde.</p>
+        ${minRows ? `<div class="tscroll"><table><tr><th>Süre</th><th>Seçen</th><th>Ödeme ekranına geldi</th><th>Bitirdi</th></tr>${minRows}</table></div>` : '<p class="empty">Henüz cevap yok.</p>'}
+      </div>
+      <div class="card">
+        <h2>Engel</h2><p class="hint">Çoklu seçim; ${a.block_n || 0} kişi cevapladı, oran onlar içinde.</p>
+        ${bars(obj(a.block, ONB_BLOCK).map(([l, n]) => [l, n, of(n, a.block_n || 0)]))}
+      </div>
+      <div class="card">
+        <h2>Hedef</h2><p class="hint">Hedef ekranında seçilen söz.</p>
+        ${bars(obj(a.len, lenNames).map(([l, n]) => [l, n, `${n} <small>kişi</small>`]))}
+        <h2 style="margin-top:16px">İlk eserde ses</h2><p class="hint">Sesi değiştirenler (dokunmayan sayılmaz).</p>
+        ${bars(obj(a.sound, ONB_SOUND).map(([l, n]) => [l, n, `${n} <small>kişi</small>`]))}
+      </div>
+      <div class="card">
+        <h2>Deneme teklifi · hatırlatma · puan</h2><p class="hint">Oranlar o ekranı görenler içinde.</p>
+        ${bars([
+          ["Teklifi geçti", off.skip || 0, of(off.skip || 0, offerSeen)],
+          ["Satın alma düğmesine bastı", off.cta || 0, of(off.cta || 0, offerSeen)],
+          ["Satın aldı / denemeyi başlattı", off.bought || 0, of(off.bought || 0, offerSeen)],
+          ["Hatırlatmayı açtı", rem.yes || 0, of(rem.yes || 0, remSeen)],
+          ["Hatırlatmayı istemedi", rem.no || 0, of(rem.no || 0, remSeen)],
+          ["Puan vermeye gitti", a.rated || 0, of(a.rated || 0, rateSeen)],
+        ])}
+      </div>
+    </div>
+    <p class="note">${o.since ? `Şu anki tanıtım ${esc(new Date(o.since).toLocaleDateString("tr-TR", { day: "numeric", month: "long" }))} tarihinde çıktı; ondan önce gelenler ve eski tanıtımı görenler sayılmaz. ` : ""}Son 30 dakikada hareketi olan "hâlâ içinde" sayılır, ayrılmış sayılmaz. Uygulama güncellenene kadar Hoş geldin ekranı ilk açılış, süre seçimi hedef ekranındaki dakika, "ana ekrana geçti" de puandan sonra uygulamada bir şey yapmak olarak ölçülür.</p>`;
+}
+
 const BOARDS = [["week", "Bu hafta"], ["all", "Tüm zamanlar"], ["stack", "PuzzleStack"]];
 const boardTab = () => (BOARDS.some(([k]) => k === store.get("board")) ? store.get("board") : "week");
 
@@ -1265,7 +1372,7 @@ function render(animate = true) {
   const seen = (ids) => ids.reduce((a, [id]) => a + (ob.find((x) => x.step === id)?.n || 0), 0);
   const steps = [STEP_V3, STEP_NEW, STEP_OLD].sort((p, q) => seen(q) - seen(p))[0];
   const funnel = steps.map(([id, name]) => [name, (r.onboarding || []).find((x) => x.step === id)?.n || 0]);
-  funnel.push(["Tanıtımı bitirdi", Object.values(r.onboarding_done || {}).reduce((a, n) => a + (Number(n) || 0), 0)]);
+  funnel.push(["Hedef sözü verdi", Object.values(r.onboarding_done || {}).reduce((a, n) => a + (Number(n) || 0), 0)]);
   const out = r.session_outcomes || {};
   const outItems = Object.keys(OUTCOME).map((k) => [OUTCOME[k], out[k] || 0]);
   const ended = outItems.reduce((a, [, n]) => a + n, 0);
@@ -1365,6 +1472,7 @@ function render(animate = true) {
     </div>
 
     ${socialBlock(d.social, rk, d.social_err)}
+    ${onbBlock(d.onb, rk, d.onb_err)}
     ${cohortBlock(d.cohort, d.cohort_err)}
 
     <!-- Ekranda gizli, sayfa metninde duruyor (14 Kas 2026, kullanıcı: "gerek yok, kalsınlar ama
@@ -1663,6 +1771,25 @@ function sample() {
         { name: "Marco", geo: "ES", plan: "yearly", at: new Date(Date.now() - 26 * 36e5).toISOString(), trial: true, mins: 41 },
         { name: "", geo: "DE", plan: "monthly", at: new Date(Date.now() - 3 * 864e5).toISOString(), trial: false, mins: null },
       ],
+    },
+    onb: {
+      since: new Date(Date.now() - 10 * 864e5).toISOString(),
+      ranges: Object.fromEntries(["today", "yesterday", "week", "month", "all"].map((k, j) => {
+        const m = [1, 1, 3, 5, 6][j];
+        const reach = [6, 5, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 3].map((x) => x * m);
+        const steps = [30, 31, 33, 34, 45, 42, 43, 36, 46, 38, 41, 47, 48];
+        const secs = [17, 11, 11, 13, 28, 13, 7, 8, 24, 3, 9, null, null];
+        return [k, {
+          n: reach[0], inside: j === 0 ? 1 : 0,
+          screens: steps.map((st, i) => ({ step: st, reached: reach[i], left: i < 12 ? reach[i] - reach[i + 1] : 0, inside: 0, sec: secs[i], sec_n: i < 11 ? reach[i + 1] : 0 })),
+          answers: {
+            block: { phone: 3 * m, social: 3 * m, mind: 2 * m, start: 2 * m, tired: m }, block_n: 4 * m,
+            minutes: [{ m: "25", n: 2 * m, paywall: 2 * m, done: 2 * m }, { m: "60", n: m, paywall: m, done: 0 }, { m: "120", n: m, paywall: m, done: m }],
+            sound: { off: m }, len: { 7: 3 * m, 28: m },
+            offer: { skip: 3 * m, cta: m, bought: 0 }, remind: { yes: 2 * m, no: m }, rated: 2 * m,
+          },
+        }];
+      })),
     },
     cohort: {
       cut: iso(58), excluded: 100,
